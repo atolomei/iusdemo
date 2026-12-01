@@ -1,0 +1,85 @@
+<wicket:panel>
+
+	<div wicket:id="container" class="mb-5">
+
+		<div class="alert alert-warning" wicket:id="readonly">Sólo el usuario root puede modificar la configuración del
+			servidor.</div>
+
+		<div class="mb-4 mt-4">
+			<a wicket:id="edit" href="#" class="btn btn-outline-primary btn-sm">Editar</a>
+		</div>
+
+		<form wicket:id="form" class="mb-4">
+
+			<div class="mb-4">
+				<label class="form-label">Nombre</label> <input type="text" wicket:id="name" class="form-control" maxlength="256" />
+			</div>
+
+			<div class="mb-4">
+				<label class="form-label">Organización</label> <input type="text" wicket:id="organization" class="form-control"
+					maxlength="256" />
+			</div>
+
+			<div class="mb-4">
+				<label class="form-label">Tagline</label> <input type="text" wicket:id="tagline" class="form-control"
+					maxlength="256" />
+			</div>
+
+			<div class="mb-4">
+				<label class="form-label">Esfuerzo de razonamiento por defecto</label>
+				<select wicket:id="reasoningEffortDefault" class="form-select"></select>
+			</div>
+
+			<div class="mb-4">
+				<label class="form-label">Período por defecto</label>
+				<select wicket:id="dateRangeDefault" class="form-select"></select>
+			</div>
+
+			<h4 class="mt-4">USUARIO GENERAL</h4>
+			<div class="mb-4 border rounded ps-3 pt-3 pb-3 pe-3">
+				<div class="form-check"><input type="checkbox" wicket:id="useExternalUrl" class="form-check-input" /> <label class="form-check-label">Usar URL externa</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="showResumen" class="form-check-input" /> <label class="form-check-label">Mostrar Resumen</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="showInformacion" class="form-check-input" /> <label class="form-check-label">Mostrar Información</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="showVotoDisidencia" class="form-check-input" /> <label class="form-check-label">Mostrar Voto en disidencia</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="showReferencias" class="form-check-input" /> <label class="form-check-label">Mostrar Referencias</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="showSumariosPJSF" class="form-check-input" /> <label class="form-check-label">Mostrar Sumarios PJSF</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="showSumarios" class="form-check-input" /> <label class="form-check-label">Mostrar Sumarios (editados kbee)</label></div>
+			</div>
+
+			<h4 class="mt-4">ADMIN</h4>
+			<div class="mb-4 border rounded ps-3 pt-3 pb-3 pe-3">
+				<div class="form-check"><input type="checkbox" wicket:id="adminUseExternalUrl" class="form-check-input" /> <label class="form-check-label">Usar URL externa</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="adminShowResumen" class="form-check-input" /> <label class="form-check-label">Mostrar Resumen</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="adminShowInformacion" class="form-check-input" /> <label class="form-check-label">Mostrar Información</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="adminShowVotoDisidencia" class="form-check-input" /> <label class="form-check-label">Mostrar Voto en disidencia</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="adminShowReferencias" class="form-check-input" /> <label class="form-check-label">Mostrar Referencias</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="adminShowSumariosPJSF" class="form-check-input" /> <label class="form-check-label">Mostrar Sumarios PJSF</label></div>
+				<div class="form-check"><input type="checkbox" wicket:id="adminShowSumarios" class="form-check-input" /> <label class="form-check-label">Mostrar Sumarios (editados kbee)</label></div>
+			</div>
+
+
+
+			<div class="mb-4">
+				<label class="form-label">Analytics</label>
+				<textarea wicket:id="analytics" class="form-control" rows="15"></textarea>
+				<div class="form-text">Código completo (incluyendo las etiquetas script). Si está completo, se usa en lugar de
+					Matomo.</div>
+			</div>
+			<div class="mb-4">
+				<label class="form-label">Matomo</label>
+				<textarea wicket:id="matomo" class="form-control" rows="15"></textarea>
+				<div class="form-text">Código completo (incluyendo las etiquetas script). Se ignora si Analytics está
+					completo.</div>
+			</div>
+
+
+			<button wicket:id="cancel" type="submit" class="btn btn-outline-primary btn-sm">Cancelar</button>
+			<button wicket:id="save" type="submit" class="btn btn-primary btn-sm">Grabar</button>
+		
+		</form>
+
+		<div class="alert alert-success mt-2 mb-0" wicket:id="message"></div>
+		<div class="alert alert-danger mt-2 mb-0" wicket:id="error"></div>
+	</div>
+
+</wicket:panel>

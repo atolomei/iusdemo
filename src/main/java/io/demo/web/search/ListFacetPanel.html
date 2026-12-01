@@ -1,0 +1,24 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+	<div class="mb-3">
+		<div class="d-flex justify-content-between">
+			<strong wicket:id="label"></strong>
+			<a wicket:id="clear" href="#" class="small">limpiar</a>
+		</div>
+		<div wicket:id="searchBox" class="my-1">
+			<form wicket:id="form">
+				<input type="text" wicket:id="text" class="form-control form-control-sm" placeholder="Buscar valor..." />
+			</form>
+		</div>
+		<ul class="list-unstyled mb-1">
+			<li wicket:id="values" class="d-flex justify-content-between small">
+				<a wicket:id="toggle" href="#" class="text-decoration-none"><span wicket:id="check"></span> <span wicket:id="name"></span></a>
+				<span wicket:id="count" class="text-muted"></span>
+			</li>
+		</ul>
+		<a wicket:id="more" href="#" class="small"><span wicket:id="moreLabel"></span></a>
+	</div>
+</wicket:panel>
+</body>
+</html>

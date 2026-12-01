@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:extend>
+
+		<wicket:container wicket:id="top-panel" />
+
+		<div wicket:id="page-header"></div>
+
+		<main class="container-xxl main">
+
+			<div class="mt-4 mb-4" style="float: left; width: 100%; padding: 0;">
+
+				<form wicket:id="form">
+					<div class="row mb-4">
+
+						<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+
+
+							<div class="border rounded p-3">
+
+								<div class="row">
+									<div class="mt-1 mb-2 col-xxl-3 col-xl-3 col-lg-3 col-md-6 col-sm-12" wicket:id="userContainer">
+										<label class="form-label">Usuario</label> <select wicket:id="user" class="form-select"
+											style="font-size: 0.9em;"></select>
+									</div>
+
+									<div class="mt-1 mb-2 col-xxl-2 col-xl-2 col-lg-2 col-md-6 col-sm-12">
+										<label class="form-label"> Desde </label> <input wicket:id="from" type="text" class="form-control"
+											style="font-size: 0.9em;" />
+									</div>
+
+									<div class="mt-1 mb-2 col-xxl-2 col-xl-2 col-lg-2 col-md-6 col-sm-12">
+										<label class="form-label"> Hasta </label> <input wicket:id="to" type="text" class="form-control"
+											style="font-size: 0.9em;" />
+									</div>
+
+									<div class="mt-1 mb-2 col-xxl-3 col-xl-3 col-lg-3 col-md-6 col-sm-12" wicket:id="criteriaContainer">
+										<label class="form-label">Criterio de inclusión</label> <select wicket:id="criteria"
+											class="form-select" style="font-size: 0.9em;"></select>
+									</div>
+
+									<div class="mt-1 mb-2 col-xxl-2 col-xl-2 col-lg-2 col-md-6 col-sm-12 d-flex align-items-end">
+										<button wicket:id="apply" type="submit" class="btn btn-primary me-2">Consultar</button>
+										<a wicket:id="csv" class="btn btn-outline-secondary">CSV</a>
+									</div>
+								</div>
+
+							</div>
+						</div>
+					</div>
+				</form>
+
+				<div wicket:id="resultContainer">
+
+					<div class="row">
+						<div class="col-12">
+							<div class="alert alert-danger" wicket:id="error"></div>
+						</div>
+					</div>
+
+					<div class="row">
+						<div class="mt-1 mb-3 col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+							<ul class="list-group">
+								<li class="list-group-item bg-light">
+									<div class="row">
+										<div class="col-4 text-start">
+											<b><span wicket:id="firstColumn"></span></b>
+										</div>
+										<div class="col-2 text-end"><b>Sesiones</b></div>
+										<div class="col-2 text-end"><b>Consultas</b></div>
+										<div class="col-2 text-end"><b>Contenidos</b></div>
+										<div class="col-2 text-end"><b>Relevante</b></div>
+									</div> 
+								</li>
+								<li class="list-group-item" wicket:id="rows">
+									<div class="row">
+										<div class="col-4 text-start">
+											<span wicket:id="label"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="sessions"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="queries"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="contents"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="relevant"></span>
+										</div>
+									</div>
+								</li>
+								<li class="list-group-item bg-light">
+									<div class="row">
+										<div class="col-4 text-start">
+											<b>Total</b>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="totalSessions"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="totalQueries"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="totalContents"></span>
+										</div>
+										<div class="col-2 text-end">
+											<span class="alert alert-info" style="padding: 0.3em 1em; border-radius: 4px;" wicket:id="totalRelevant"></span>
+										</div>
+									</div>
+								</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+
+		</main>
+	</wicket:extend>
+</body>
+</html>

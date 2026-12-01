@@ -1,0 +1,16 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+	<div wicket:id="applied" class="mb-3">
+		<div class="d-flex justify-content-between">
+			<strong>Filtros aplicados</strong>
+			<a wicket:id="clearAll" href="#" class="small">limpiar todo</a>
+		</div>
+		<span wicket:id="chips" class="d-inline-block">
+			<a wicket:id="remove" href="#" class="badge text-bg-secondary text-decoration-none me-1"><span wicket:id="text"></span> &times;</a>
+		</span>
+	</div>
+	<div wicket:id="facets"><div wicket:id="facet"></div></div>
+</wicket:panel>
+</body>
+</html>

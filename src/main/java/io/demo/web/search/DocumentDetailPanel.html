@@ -1,0 +1,22 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+	<div class="card mb-3">
+		<div class="card-body">
+			<div class="d-flex justify-content-between">
+				<h5 wicket:id="title" class="card-title"></h5>
+				<a wicket:id="close" href="#" class="small">cerrar</a>
+			</div>
+			<div wicket:id="date" class="small text-muted mb-2"></div>
+			<p wicket:id="body"></p>
+			<dl class="row small mb-0">
+				<wicket:container wicket:id="props">
+					<dt class="col-4" wicket:id="key"></dt>
+					<dd class="col-8" wicket:id="value"></dd>
+				</wicket:container>
+			</dl>
+		</div>
+	</div>
+</wicket:panel>
+</body>
+</html>

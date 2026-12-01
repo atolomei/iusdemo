@@ -1,0 +1,29 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+<wicket:panel>
+	<div class="d-flex justify-content-between align-items-center mb-2">
+		<span wicket:id="count" class="text-muted"></span>
+		<select wicket:id="sort" class="form-select form-select-sm w-auto"></select>
+	</div>
+
+	<div class="list-group mb-3">
+		<div wicket:id="hits" class="list-group-item">
+			<a wicket:id="open" href="#"><h6 wicket:id="title" class="mb-1"></h6></a>
+			<div wicket:id="meta" class="small text-muted"></div>
+			<p wicket:id="summary" class="mb-0 small"></p>
+		</div>
+	</div>
+	<div wicket:id="empty" class="alert alert-light"></div>
+
+	<nav wicket:id="pager">
+		<ul class="pagination pagination-sm">
+			<li class="page-item"><a wicket:id="first" class="page-link" href="#">&laquo;</a></li>
+			<li class="page-item"><a wicket:id="prev" class="page-link" href="#">&lsaquo;</a></li>
+			<li wicket:id="pages" class="page-item"><a wicket:id="page" class="page-link" href="#"><span wicket:id="number"></span></a></li>
+			<li class="page-item"><a wicket:id="next" class="page-link" href="#">&rsaquo;</a></li>
+			<li class="page-item"><a wicket:id="last" class="page-link" href="#">&raquo;</a></li>
+		</ul>
+	</nav>
+</wicket:panel>
+</body>
+</html>

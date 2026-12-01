@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:extend>
+
+
+		<!--  barra negra superior BasePage -->
+		<wicket:container wicket:id="top-panel" />
+
+		<!--  breadcrumb  -->
+		<div class="page-header bg-light border-bottom"   wicket:id="page-header"></div>
+
+
+		<div class="col-xl-12 col-xxl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mt-2 mb-2" wicket:id="mainError"></div>
+			 
+
+		<main wicket:id="mainContainer" class="container-fluid twop ">
+
+		
+			<div class="row">
+				<div wicket:id="contentContainer" class="contentPanel col-xl-9 col-xxl-9 col-lg-9 col-md-9 col-sm-12 col-xs-12 mb-4">
+					
+					<div wicket:id="contentContainerError"></div>
+					
+					<div class="container">
+						<wicket:container wicket:id="contentHeader" />
+						<!-- sections: created lazily, only the selected one is visible -->
+	
+	
+						<!--  wicket:container wicket:id="internalMainPanel" / -->
+	
+	
+	
+						<wicket:container wicket:id="contentText" />
+						<wicket:container wicket:id="contentResumen" />
+						<wicket:container wicket:id="contentInfo" />
+						<wicket:container wicket:id="contentVotoDisidencia" />
+						<wicket:container wicket:id="contentReferencias" />
+						<wicket:container wicket:id="contentSumarios" />
+						<wicket:container wicket:id="contentSumariosPJSF" />
+						
+						<!--  wicket:container wicket:id="selectionPanel" / -->
+	
+	
+	
+						<!-- wicket:container wicket:id="contentCriteriosJuridicos" />
+						<wicket:container wicket:id="contentFundamentos" />
+						<wicket:container wicket:id="contentRelacionados" />
+						<wicket:container wicket:id="contentJurisprudenciaContraria" /-->
+					</div>
+				</div>
+
+				<div wicket:id="sidebarContainer" class="sidepanel col-xl-3 col-xxl-3 col-lg-3 col-md-3 col-sm-12 col-xs-12">
+					<div wicket:id="sidebarError"></div>
+					<div wicket:id="sidebar"></div>
+				</div>
+			</div>
+
+		</main>
+
+		<!-- wicket:container wicket:id="footer-panel" style="width:100%; float:left;"/ -->
+
+	</wicket:extend>
+</body>
+</html>
