@@ -523,9 +523,11 @@ public class DateTimeService extends BaseService {
 
 			else if (formatter == Dow_Month_Day_year_z)
 				return formatter_spa[formatter].format(zdate);
-
 			else
-				return formatter_spa[formatter].format(zdate);
+				return DateTimeFormatter.ofPattern(o_formatter.getPattern(LOCALE_ES),LOCALE_ES).format(zdate);
+				
+						
+						// return formatter_spa[formatter].format(zdate);
 		} else {
 			if (formatter < 0 || formatter > (formatter_eng.length - 1))
 				return full_eng.format(zdate);
@@ -543,7 +545,8 @@ public class DateTimeService extends BaseService {
 				return formatter_eng[formatter].format(zdate);
 
 			else
-				return formatter_eng[formatter].format(zdate);
+				return DateTimeFormatter.ofPattern(o_formatter.getPattern(Locale.ENGLISH),Locale.ENGLISH).format(zdate);
+
 		}
 	}
 

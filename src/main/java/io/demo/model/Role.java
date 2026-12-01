@@ -10,6 +10,11 @@ public enum Role {
 	ADMIN(1, "admin"),
 	REGULAR_USER(2, "regular");	
 	
+	/** Spring Security / Wicket authority names (use in @AuthorizeInstantiation) */
+	public static final String ROLE_USER = "ROLE_USER";
+	public static final String ROLE_ADMIN = "ROLE_ADMIN";
+	public static final String ROLE_SYSADMIN = "ROLE_SYSADMIN";
+
 	private final String label;
 	private final int id;
 	

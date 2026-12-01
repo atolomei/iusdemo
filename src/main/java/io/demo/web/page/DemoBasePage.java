@@ -10,13 +10,12 @@ import io.wktui.nav.breadcrumb.BreadCrumb;
 import wktui.base.InvisiblePanel;
 
 public abstract class DemoBasePage extends BasePage {
-	
+
 	private static final long serialVersionUID = 1L;
 
-	static private Logger logger = Logger.getLogger( DemoBasePage.class.getName());
-	
+	static private Logger logger = Logger.getLogger(DemoBasePage.class.getName());
+
 	private Panel pageHeader;
-	
 
 	private GlobalTopPanel globalTopPanel;
 
@@ -29,58 +28,43 @@ public abstract class DemoBasePage extends BasePage {
 
 	}
 
-
 	public void onInitialize() {
 		super.onInitialize();
-	
-		
+
 		try {
-		
 			globalTopPanel = new GlobalTopPanel("top-panel", getSessionUserModel());
 			add(globalTopPanel);
-
 		} catch (Exception e) {
-				addOrReplace(new ErrorPanel("top-panel", e));
+			addOrReplace(new ErrorPanel("top-panel", e));
 		}
-		
-		
-		
+
 		try {
-	
 			initHeaderPanel();
-			
 		} finally {
-			
+
 			if (get("page-header") == null) {
 				addOrReplace(new InvisiblePanel("page-header"));
 			}
 		}
-	
+
 	}
-	
-	
-	
-	
-	
+
 	protected void initHeaderPanel() {
-			try {
-				Panel panel = createHeaderPanel();
-				if (panel == null)
-					pageHeader = new InvisiblePanel("page-header");
-				else
-					pageHeader = panel;
+		try {
+			Panel panel = createHeaderPanel();
+			if (panel == null)
+				pageHeader = new InvisiblePanel("page-header");
+			else
+				pageHeader = panel;
 
-				addOrReplace(pageHeader);
+			addOrReplace(pageHeader);
 
-			} catch (Exception e) {
-				logger.error(e);
-				addOrReplace(new ErrorPanel("page-header", e));
-			}
+		} catch (Exception e) {
+			logger.error(e);
+			addOrReplace(new ErrorPanel("page-header", e));
 		}
+	}
 
 	protected abstract Panel createHeaderPanel();
-	
-	
- 	
-}
 
+}

@@ -113,18 +113,22 @@ public class QueryFeedbackReportPage extends DemoBasePage {
 	}
 
 	protected Panel createHeaderPanel() {
+
 		try {
 			BreadCrumb<Void> bc = createBreadCrumb();
-			bc.addElement(new io.wktui.nav.breadcrumb.BCElement(Model.of("evaluaciones")));
-
-			PageHeaderPanel<User> ph = new PageHeaderPanel<User>("page-header", getSessionUserModel(), Model.of("Evaluaciones"));
+			// bc.addElement(new BCElement(getLabel("security")));
+			bc.addElement(new io.wktui.nav.breadcrumb.BCElement(getLabel("feedback")));
+				io.demo.web.panel.JumboPageHeaderPanel<Void> ph = new io.demo.web.panel.JumboPageHeaderPanel<Void>("page-header", null, getLabel("feedback"));
+			ph.setContext(getLabel("reports"));
 			ph.setBreadCrumb(bc);
-		
+			ph.setIcon(QueryFeedback.getIcon());
+			ph.setHeaderCss("mb-0 pb-2 border-none");
 			return ph;
 
 		} catch (Exception e) {
 			logger.error(e);
-			return new ErrorPanel("page-header", e);
+			return (new ErrorPanel("page-header", e));
+
 		}
 	}
 
@@ -172,11 +176,7 @@ public class QueryFeedbackReportPage extends DemoBasePage {
 
 	
 
-	
-	@Override
-	protected String getToolbarTitle() {
-		return "Buscador Juridico";
-	}
+	 
 
 	/** row of the report: user, query, grade, info and date */
 	public static class FeedbackRow implements java.io.Serializable {

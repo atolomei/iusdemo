@@ -2,9 +2,11 @@ package io.demo.web.user;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
@@ -16,6 +18,7 @@ import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.wicketstuff.annotation.mount.MountPath;
 
 import io.demo.Logger;
+import io.demo.model.Icons;
 import io.demo.model.ObjectState;
 import io.demo.model.Role;
 import io.demo.model.User;
@@ -30,6 +33,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import io.wktui.nav.breadcrumb.BCElement;
 import io.wktui.nav.breadcrumb.BreadCrumb;
+import io.wktui.nav.breadcrumb.HREFBCElement;
 import io.wktui.nav.menu.AjaxLinkMenuItem;
 import io.wktui.nav.menu.LinkMenuItem;
 import io.wktui.nav.menu.MenuItemPanel;
@@ -44,6 +48,7 @@ import io.wktui.struct.list.ListPanel;
  * Page with the list of {@link User}. Mounted on /users.
  * Access: SysAdmin or Admin.
  */
+@AuthorizeInstantiation({ Role.ROLE_ADMIN })
 @MountPath("/users")
 public class UsersPage extends DemoBasePage {
 
@@ -115,6 +120,10 @@ public class UsersPage extends DemoBasePage {
 				return new UserExpandedPanel("expanded-panel", model);
 			}
 		};
+		
+		
+		listPanel.setLocale(Locale.forLanguageTag("es"));
+
 		listPanel.setHasExpander(true);
 		add(listPanel);
 	}
@@ -293,10 +302,11 @@ public class UsersPage extends DemoBasePage {
 					@Override
 					public boolean isVisible() {
 						// only visible to the root user, and not for impersonating themselves
-						Optional<User> caller = UsersPage.this.getSessionUser();
-						if (caller.isEmpty() || !"root".equals(caller.get().getName()))
-							return false;
-						return !"root".equals(getModel().getObject().getName());
+					
+						if (isRoot(getSessionUser()) || isAdmin(getSessionUser())) {
+							return true;
+						}
+						return false;
 					}
 
 					@Override
@@ -325,7 +335,8 @@ public class UsersPage extends DemoBasePage {
 
 	@Override
 	protected Panel createHeaderPanel() {
-		try {
+		
+		/**try {
 			BreadCrumb<Void> bc = createBreadCrumb();
 			bc.addElement(new BCElement(getLabel("users")));
 
@@ -336,7 +347,27 @@ public class UsersPage extends DemoBasePage {
 		} catch (Exception e) {
 			logger.error(e);
 			return new ErrorPanel("page-header", e);
+		}**/
+		
+		
+		
+		try {
+			BreadCrumb<Void> bc = createBreadCrumb();
+		//	bc.addElement(new BCElement(getLabel("security")));
+			bc.addElement(new HREFBCElement("/users", getLabel("users") ));
+			io.demo.web.panel.JumboPageHeaderPanel<Void> ph = new io.demo.web.panel.JumboPageHeaderPanel<Void>("page-header", null, getLabel("users"));
+			ph.setBreadCrumb(bc);
+			ph.setIcon(Icons.Users);
+			ph.setHeaderCss("mb-0 pb-2 border-none");
+			return ph;
+			
+		} catch (Exception e) {
+			logger.error(e);
+			return (new ErrorPanel("page-header", e));
+			
 		}
+		
+		
 	}
 
 	@Override

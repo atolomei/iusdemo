@@ -39,7 +39,7 @@ CREATE SEQUENCE public.sequence_visit_id
 CREATE TABLE  Users (
 						id					 	bigint primary key default nextval('sequence_id'),
 						name				 	character varying(512) not null,
-						state 				 	integer default 1,
+					
 						
 						firstname          		character varying(128),
 						lastname            	character varying(512),
@@ -56,6 +56,8 @@ CREATE TABLE  Users (
 						welcomeemailsent    	timestamp with time zone,
 						emailvalidated      	boolean default false,
 						
+						
+						state 				 	integer default 1,
 						created				 	timestamp with time zone DEFAULT now() not null,
 						lastmodified		 	timestamp with time zone DEFAULT now() not null,
 						lastmodifieduser	 	bigint references users(id) on delete restrict 

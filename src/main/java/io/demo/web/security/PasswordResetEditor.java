@@ -96,6 +96,8 @@ public class PasswordResetEditor extends ObjectEditor<User> {
 		};
 		form.add(passwordField);
 
+		form.add(new org.apache.wicket.markup.html.link.BookmarkablePageLink<Void>("signinLink", LoginPage.class));
+
 		SubmitButton<User> sm = new SubmitButton<User>("send", getModel(), getForm()) {
 
 			private static final long serialVersionUID = 1L;

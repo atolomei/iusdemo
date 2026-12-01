@@ -27,15 +27,16 @@ import wktui.bootstrap.Bootstrap;
 /**
  * <p>
  * Password reset page. The user arrives here via the link sent by email from
- * the {@link ForgotPasswordPage}. The URL contains a token of the form
- * {@code {userid}-{token}-{lang}}; if the token is valid (exists and is not
+ * the {@link ForgotPasswordPage}. The URL has the form
+ * {@code /password-reset/{userid}/{token}/{lang}} (the token is Base64 URL-safe,
+ * its alphabet is A-Z a-z 0-9 - _ so it never contains '/'); if the token is valid (exists and is not
  * expired) a {@link PasswordResetEditor} is displayed so the user can enter a
  * new password.
  * </p>
  *
  * @author atolomei@novamens.com (Alejandro Tolomei)
  */
-@MountPath("/password-reset/${token}")
+@MountPath("/password-reset/${userid}/${token}/${lang}")
 public class PasswordResetPage extends BasePage {
 
 	private static final long serialVersionUID = 1L;
@@ -65,17 +66,15 @@ public class PasswordResetPage extends BasePage {
 		if (token == null || token.length() == 0)
 			return;
 
-		String arr[] = token.split("-");
+		String uid = getPageParameters().get("userid").toString();
+		String l = getPageParameters().get("lang").toString();
 
-		if (arr.length != 3)
+		if (uid == null || uid.isBlank() || !uid.chars().allMatch(Character::isDigit))
 			return;
 
-		userid = arr[0];
-		tokenstr = arr[1];
-		lang = arr[2];
-
-		if (lang == null)
-			this.lang = Locale.getDefault().getLanguage();
+		userid = uid;
+		tokenstr = token;
+		lang = (l == null || l.isBlank()) ? Locale.getDefault().getLanguage() : l;
 
 		getSession().setLocale(Locale.forLanguageTag(lang));
 	}

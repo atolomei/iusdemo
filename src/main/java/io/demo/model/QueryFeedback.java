@@ -51,4 +51,10 @@ public class QueryFeedback extends DemoDBObject {
 	public void setGradeEnum(QueryFeedbackGrade g) {
 		this.grade = (g != null) ? g.getValue() : -1;
 	}
+	
+	
+	public static String getIcon() {
+		return Icons.Feedback;
+	}
+	
 }

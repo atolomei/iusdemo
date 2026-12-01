@@ -38,6 +38,15 @@ public enum SubjectOption {
 		return (ordinal >= 0 && ordinal < values.length) ? values[ordinal] : getDefault();
 	}
 
+	/** Option with the given label (case-insensitive); TODOS if null/unknown. */
+	public static SubjectOption fromLabel(String label) {
+		if (label != null)
+			for (SubjectOption o : values())
+				if (o.label.equalsIgnoreCase(label.trim()))
+					return o;
+		return getDefault();
+	}
+
 	@Override
 	public String toString() {
 		return label;

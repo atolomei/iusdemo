@@ -233,8 +233,8 @@ public class LoginPage extends BasePage {
 			org.apache.wicket.Session session = getSession();
 			if (!Boolean.TRUE.equals(session.getMetaData(BasePage.SIGNIN_LOGGED))) {
 				String userAgent = request.getHeader("User-Agent");
-				StatDBService stats = (StatDBService) ServiceLocator.getInstance().getBean(StatDBService.class);
-				stats.logSignin(user, session.getId(), userAgent);
+				io.demo.service.LogVisitService logVisitService = (io.demo.service.LogVisitService) ServiceLocator.getInstance().getBean(io.demo.service.LogVisitService.class);
+				logVisitService.logSignin(user.getId(), session.getId(), userAgent);
 				session.setMetaData(BasePage.SIGNIN_LOGGED, Boolean.TRUE);
 			}
 

@@ -45,6 +45,11 @@ public class User extends DemoDBObject {
 	@Column(name = "lastName")
 	private String lasttName;
 
+	@JsonProperty("puesto")
+	@Column(name = "puesto")
+	private String puesto;
+	
+	
 	@JsonProperty("email")
 	@Column(name = "email")
 	private String email;
@@ -83,7 +88,10 @@ public class User extends DemoDBObject {
 	@Enumerated(EnumType.ORDINAL)
 	private Role role;
 
-	
+
+	@JsonProperty("internal")
+	@Column(name = "internal")
+	private boolean internal;
 
 	public Locale getLocale() {
 		if (this.locale==null)
@@ -134,9 +142,15 @@ public class User extends DemoDBObject {
 
 	/** Spring Security authority for this user (single role model). */
 	public java.util.List<String> getRolesAsString() {
-		if (role == null)
-			return java.util.List.of("ROLE_USER");
-		return java.util.List.of("ROLE_" + role.name());
+		// every authenticated user has ROLE_USER; admins also get ROLE_ADMIN,
+		// sysadmins get ROLE_SYSADMIN and ROLE_ADMIN
+		java.util.List<String> roles = new java.util.ArrayList<String>();
+		roles.add(Role.ROLE_USER);
+		if (role == Role.ADMIN || role == Role.SYSADMIN)
+			roles.add(Role.ROLE_ADMIN);
+		if (role == Role.SYSADMIN)
+			roles.add(Role.ROLE_SYSADMIN);
+		return roles;
 	}
 
 	/**
@@ -155,5 +169,13 @@ public class User extends DemoDBObject {
 			sb.append(getName());
 		return sb.toString();
 	}
+	
+
+ 
+	public static String getIcon() {
+		return Icons.User;
+	}
+
+	
 
 }

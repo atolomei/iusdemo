@@ -40,7 +40,19 @@ import io.wktui.struct.list.ListPanel;
 /**
  * Report of the recent user sign-ins, with a date range selector and a list of
  * the visits within the selected range.
+ * 
+ * 
+ * interacción por usuario
+ * 
+ * desde - hasta
+ * 
+ * usuario | cantidad de visitas | cantidad de queries | cantidad de documentos
+ * vistos
+ * 
+ * 
+ * 
  */
+@org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation({ io.demo.model.Role.ROLE_ADMIN })
 @MountPath("/reports/visits")
 public class UsersVisitsPage extends DemoBasePage {
 
@@ -64,26 +76,21 @@ public class UsersVisitsPage extends DemoBasePage {
 		return selectedRange;
 	}
 
-	
 	@Override
 	public boolean canAccess(Optional<User> ouser) {
-		
+
 		if (ouser.isEmpty())
 			return false;
-		
-		
-		
+
 		Role role = ouser.get().getRole();
-		
-		if (role==null)
+
+		if (role == null)
 			return false;
-		
-	
-		return role== Role.SYSADMIN || role== Role.ADMIN;
-		
-		
-	} 
-	
+
+		return role == Role.SYSADMIN || role == Role.ADMIN;
+
+	}
+
 	public void setSelectedRange(DateRange v) {
 		this.selectedRange = v;
 	}
@@ -129,39 +136,28 @@ public class UsersVisitsPage extends DemoBasePage {
 		buildSigninList();
 	}
 
-	
+	 
+
 	protected Panel createHeaderPanel() {
+
 		try {
-
 			BreadCrumb<Void> bc = createBreadCrumb();
-			bc.addElement(new io.wktui.nav.breadcrumb.BCElement( Model.of("visitas")));
-					
-
-			PageHeaderPanel<User> ph = new PageHeaderPanel<User>("page-header", getSessionUserModel(), Model.of("Visitas"));
+			// bc.addElement(new BCElement(getLabel("security")));
+			bc.addElement(new io.wktui.nav.breadcrumb.BCElement(getLabel("recent-visits")));
+			io.demo.web.panel.JumboPageHeaderPanel<Void> ph = new io.demo.web.panel.JumboPageHeaderPanel<Void>("page-header", null, getLabel("recent-visits"));
+			ph.setContext(getLabel("reports"));
 			ph.setBreadCrumb(bc);
-		
-			// bc.addElement(new BCElement(new
-			// Model<String>(getModel().getObject().getDisplayname())));
-			// JumboPageHeaderPanel<Candidate> ph = new
-			// JumboPageHeaderPanel<Candidate>("page-header", getModel(), new
-			// Model<String>(getModel().getObject().getDisplayname()));
-			// ph.setHeaderCss("mb-0 pb-2 border-none");
-			// ph.setIcon(Candidate.getIcon());
-			// ph.setBreadCrumb(bc);
-			// ph.setContext(getLabel("candidate"));
-			// return (ph);
-
+			ph.setIcon(Stat.getIcon());
+			ph.setHeaderCss("mb-0 pb-2 border-none");
 			return ph;
 
 		} catch (Exception e) {
 			logger.error(e);
-			return new ErrorPanel("page-header", e);
+			return (new ErrorPanel("page-header", e));
+
 		}
 	}
 
-	
-	
-	
 	private void buildSigninList() {
 
 		ZoneId zoneId = getZoneId();
@@ -170,36 +166,29 @@ public class UsersVisitsPage extends DemoBasePage {
 
 		List<Stat> signins = getStatDBService().getRecentSignins(from, to);
 
-		
 		// Keep only the most recent sign-in per user (query is already desc-ordered)
 		Map<Long, Stat> latestByUser = new LinkedHashMap<>();
 		for (Stat a : signins) {
 			if (a.getUser() != null)
 				latestByUser.putIfAbsent(a.getUser().getId(), a);
 		}
-				
-		
+
 		DateTimeService dts = getDateTimeService();
 		rows = new ArrayList<>();
 
-		
 		for (Stat a : latestByUser.values()) {
 			String name = a.getUser().getDisplayname();
-			String ts   = dts.format(a.getTimestamp(), getSessionUser().get().getZoneId(), getSessionUser().get().getLocale());
+			String ts = dts.format(a.getTimestamp(), getSessionUser().get().getZoneId(), getSessionUser().get().getLocale());
 			rows.add(new VisitRow(name, ts));
 		}
-		
-		
-			
+
 		/**
-		rows = new ArrayList<>();
-		for (Stat v : signins) {
-			String name = displayName(v.getUser());
-			String ts = v.getTimestamp() != null ? df.format(v.getTimestamp().atZoneSameInstant(zoneId)) : "";
-			rows.add(new VisitRow(name, ts));
-		}
-**/
-		
+		 * rows = new ArrayList<>(); for (Stat v : signins) { String name =
+		 * displayName(v.getUser()); String ts = v.getTimestamp() != null ?
+		 * df.format(v.getTimestamp().atZoneSameInstant(zoneId)) : ""; rows.add(new
+		 * VisitRow(name, ts)); }
+		 **/
+
 		signinListPanel = new ListPanel<VisitRow>("signinList") {
 			private static final long serialVersionUID = 1L;
 
@@ -249,15 +238,6 @@ public class UsersVisitsPage extends DemoBasePage {
 		return ZoneId.systemDefault();
 	}
 
-	public StatDBService getStatDBService() {
-		return (StatDBService) ServiceLocator.getInstance().getBean(StatDBService.class);
-	}
-
-	@Override
-	protected String getToolbarTitle() {
-		return "Buscador Juridico";
-	}
-
 	private static class VisitRow implements java.io.Serializable {
 		private static final long serialVersionUID = 1L;
 		private final String name;
@@ -280,6 +260,6 @@ public class UsersVisitsPage extends DemoBasePage {
 	@Override
 	protected void addListeners() {
 		// TODO Auto-generated method stub
-		
+
 	}
 }

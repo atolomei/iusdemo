@@ -1,17 +1,29 @@
 <wicket:panel>
-
-	<form wicket:id="userForm">
-		<fieldset>
-			<div class="mb-4" wicket:id="firstName"></div>
-			<div class="mb-4" wicket:id="lastName"></div>
-			<div class="mb-4" wicket:id="username"></div>
-			<div class="mb-4" wicket:id="email"></div>
-			<div class="mb-4" wicket:id="phone"></div>
-			<div class="mb-4" wicket:id="role"></div>
-			<div style="float: left; width: 100%;" class="mb-3 mt-3 mr-0" wicket:id="buttons"></div>
-		</fieldset>
-	</form>
-
-	<div class="mt-2 mb-2" wicket:id="error"></div>
+	
+	
+	<div class="row">
+				<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12 mt-2">
+					<h3>Información</h3>
+				</div>
+			</div>
+			
+	<div class="row">
+		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4">
+			<form wicket:id="userForm">
+				<fieldset>
+					<div class="mb-4" wicket:id="firstName"></div>
+					<div class="mb-4" wicket:id="lastName"></div>
+					<div class="mb-4" wicket:id="username"></div>
+					<div class="mb-4" wicket:id="email"></div>
+					<div class="mb-4" wicket:id="phone"></div>
+					<div class="mb-4" wicket:id="puesto"></div>
+			
+					<div class="mb-4" wicket:id="role"></div>
+					<div style="float: left; width: 100%;" class="mb-3 mt-3 mr-0" wicket:id="buttons"></div>
+				</fieldset>
+			</form>
+			<div class="mt-2 mb-2" wicket:id="error"></div>
+		</div>
+	</div>
 
 </wicket:panel>

@@ -35,6 +35,11 @@ public class PJSFSumario extends JsonObject {
 
 	@JsonProperty("voces")
 	private List<String> voces;
+	
+	@JsonProperty("redactadopor")
+	private String redactadopor;
+
+	
 
 
 

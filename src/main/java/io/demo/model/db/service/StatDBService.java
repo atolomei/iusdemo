@@ -33,6 +33,16 @@ public class StatDBService extends BaseDBService<Stat, Long> {
 	}
 
 	/**
+	 * Saves the stat linking it to the user by id (no User entity needed).
+	 */
+	@Transactional
+	public Stat saveWithUserId(Stat stat, Long userId) {
+		if (userId != null)
+			stat.setUser(getEntityManager().getReference(User.class, userId));
+		return save(stat);
+	}
+
+	/**
 	 * Logs a sign-in for the given user.
 	 */
 	@Transactional
@@ -47,6 +57,22 @@ public class StatDBService extends BaseDBService<Stat, Long> {
 		return save(stat);
 	}
 
+	@Transactional
+	public Stat logDocumentView(User user, String sessionId, String userAgent, String documentId) {
+		Stat stat = new Stat();
+		stat.setAction(Stat. ACTION_VIEW_DOCUMENT);
+		stat.setPageId(Stat.DOCUMENT);
+		stat.setSessionId(sessionId);
+		stat.setUserAgent(userAgent);
+		stat.setUser(user);
+		stat.setDocumentId(documentId);
+		stat.setTimestamp(OffsetDateTime.now());
+		return save(stat);
+		
+		
+		
+	}
+	
 	/**
 	 * Returns the most recent SIGNIN stats within the given time range,
 	 * ordered by most recent first.

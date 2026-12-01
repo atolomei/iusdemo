@@ -49,6 +49,9 @@ public class LegalSearchService extends BaseService {
 	@Autowired
 	QueryLogService queryLogService;
 
+	@Autowired
+	RecentQueriesService recentQueriesService;
+
 	public LegalSearchService(Settings settings, DateTimeService dateService, QueryHistoryService queryHistoryService, DocumentAnalyzeCacheService documentAnalyzeCacheService, KbeeRAGClient kbeeRAGClient, QueryLogService queryLogService) {
 		super(settings);
 		this.dateService = dateService;
@@ -233,34 +236,56 @@ public class LegalSearchService extends BaseService {
 		return query;
 	}
 
+	
 	/**
-	 * Returns the most recent searches saved on the RAG server (all users).
-	 * Returns an empty list if the server cannot be reached.
+	 * Finds the locally logged {@link Query} of a recent server query: by server
+	 * id, or by query key (default options) when the response has no id.
 	 */
-	public List<io.demo.service.rag.SearchAuditResponse> getRecentServerQueries(int limit) {
-		return getRecentServerQueries(null, limit);
-	}
-
-	/**
-	 * Returns the most recent searches saved on the RAG server for the current
-	 * user. TODO: the server identifies the user by the shared Basic-auth user
-	 * (kbee.rag.user), so for now this is the same user for every demo user.
-	 */
-	public List<io.demo.service.rag.SearchAuditResponse> getMyRecentServerQueries(int limit) {
-		return getRecentServerQueries(getSettings().getRagUser(), limit);
-	}
-
-	private List<io.demo.service.rag.SearchAuditResponse> getRecentServerQueries(String serverUser, int limit) {
-		try {
-			long startTime = System.currentTimeMillis();
-			List<io.demo.service.rag.SearchAuditResponse> list = kbeeRAGClient.getAuditSearches(new io.demo.service.rag.SearchAuditRequest(serverUser, null, null, limit > 0 ? limit : null, 0));
-			logger.debug("recent server queries obtained in " + (System.currentTimeMillis() - startTime) + " ms");
-			return list;
-		} catch (Exception e) {
-			logger.error(e, "could not get recent queries from the RAG server");
-			return new ArrayList<>();
+	public Optional<Query> findLoggedRecent(RagResponse response, String text) {
+		if (response != null && response.queryId() != null) {
+			Optional<Query> o = getQueryLogService().getQueryDBService().findByServerId(response.queryId());
+			if (o.isPresent())
+				return o;
 		}
+		return getQueryLogService().getQueryDBService().findByKey(getQueryLogService().queryKey(text, null, null, null));
 	}
+
+	public RecentQueriesService getRecentQueriesService() {
+		return this.recentQueriesService;
+	}
+
+	/**
+	 * Opens a query of the server's recent queries using the response already
+	 * downloaded (no call to the RAG server). The query is logged locally (once,
+	 * by server id) so follow-up actions work.
+	 *
+	 * @return the results, or empty if the response is not available (the caller
+	 *         should then execute the search)
+	 */
+	public Optional<List<RAGSentencia>> openRecent(String auditId, String text, User user, String sessionId) {
+
+		if (recentQueriesService == null)
+			return Optional.empty();
+
+		RagResponse response = recentQueriesService.getStoredResponse(auditId);
+
+		if (response == null)
+			return Optional.empty();
+
+		try {
+			if (user != null && findLoggedRecent(response, text).isEmpty())
+				getQueryLogService().log(text, toJson(response), response.queryId(), 0, user, sessionId, null, null, null);
+		} catch (Exception e) {
+			logger.error(e, "could not log recent query -> " + text);
+		}
+
+		return Optional.of(new RAGConverter(response).convert());
+	}
+
+	
+	 
+	 
+ 
 
 	public QueryHistoryService getQueryHistoryService() {
 		return this.queryHistoryService;
@@ -573,7 +598,15 @@ public class LegalSearchService extends BaseService {
 		int topK = (reasoningEffortOption != null) ? reasoningEffortOption.getTopK() : 0;
 
 		// give the API client the ReasoningEffortOption (both topK and key)172
-		RagResponse response = this.kbeeRAGClient.executeQuery(text, parameters.isEmpty() ? null : parameters, topK, reasoningEffortOption);
+		// temporary: the session user name is sent as userId (only if the server
+		// supports it, see Settings.isRagUserIdEnabled())
+		String userId = (user != null) ? user.getUsername() : null;
+
+		RagResponse response = this.kbeeRAGClient.executeQuery(text, parameters.isEmpty() ? null : parameters, topK, reasoningEffortOption, userId);
+
+		// the recent queries cache is refreshed in the background
+		if (recentQueriesService != null)
+			recentQueriesService.onSearchExecuted(userId);
 
 		long durationMillisecs = System.currentTimeMillis() - startTime;
 

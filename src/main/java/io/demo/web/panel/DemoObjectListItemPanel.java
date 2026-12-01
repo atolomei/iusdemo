@@ -1,6 +1,5 @@
 package io.demo.web.panel;
 
-
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
@@ -12,6 +11,7 @@ import org.apache.wicket.request.Url;
 import org.apache.wicket.request.resource.UrlResourceReference;
 
 import io.demo.model.RAGDocumento;
+import io.demo.service.ServiceLocator;
 import io.wktui.event.UIEvent;
 import io.wktui.panel.ListItemPanel;
 import io.wktui.struct.list.ListPanel;
@@ -20,7 +20,7 @@ import io.wktui.struct.list.ListPanelWicketEvent;
 import wktui.base.InvisiblePanel;
 import wktui.base.ModelPanel;
 
-public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends ModelPanel<T>  implements ListItemPanel<T> {
+public abstract class DemoObjectListItemPanel<T extends RAGDocumento> extends ModelPanel<T> implements ListItemPanel<T> {
 
 	private static final long serialVersionUID = 1L;
 
@@ -36,17 +36,15 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 	private WebMarkupContainer textContainer;
 	private WebMarkupContainer menu = null;
 
-	
 	public DemoObjectListItemPanel(String id, IModel<T> model, ListPanelMode mode) {
 		super(id, model);
-		
+
 		this.mode = mode;
 		this.imageVisible = (mode == ListPanelMode.TITLE_TEXT_IMAGE);
-		
-		
+
 		this.subtitle = new Model<String>(model.getObject().getSubtitle());
 	}
-	
+
 	@Override
 	protected void addListeners() {
 		super.addListeners();
@@ -77,18 +75,15 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 			}
 		});
 	}
-	
-	
- 
 
 	public IModel<String> getInfo() {
 		return new Model<String>(getModel().getObject().toJSON());
 	}
-	
+
 	public IModel<String> getObjectTitle() {
 		return new Model<String>(getModel().getObject().getTitle());
 	}
-	
+
 	@Override
 	public boolean isEqual(T o1, T o2) {
 		return o1.getId().equals(DemoObjectListItemPanel.this.getModel().getObject().getId());
@@ -121,12 +116,11 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 	public boolean isMenuVisible() {
 		return menu != null;
 	}
-	
-	@Override	 
+
+	@Override
 	public void onInitialize() {
 		super.onInitialize();
-	
-		
+
 		this.imageContainer = new WebMarkupContainer("imageContainer");
 		this.imageContainer.add(new org.apache.wicket.AttributeModifier("class", getImageCss()));
 
@@ -168,6 +162,9 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 			}
 		};
 
+		if (getConfigService().isUseExternalUrl(io.demo.web.WebSessionUser.get().orElse(null)))
+			titleLink.add(new AttributeModifier("target", "_blank"));
+
 		if (getTitleLinkCss() != null)
 			titleLink.add(new org.apache.wicket.AttributeModifier("class", getTitleLinkCss()));
 
@@ -192,7 +189,7 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 			WebMarkupContainer subtitleContainer = new WebMarkupContainer("subtitle-container");
 			titleTextContainer.addOrReplace(subtitleContainer);
 			Label subtitleLabel = new Label("subtitle", getObjectSubtitle());
-			
+
 			subtitleLabel.setEscapeModelStrings(false);
 			subtitleContainer.add(subtitleLabel);
 		} else {
@@ -203,7 +200,7 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 		text.setEscapeModelStrings(false);
 		this.textContainer.add(text);
 		this.textContainer.setVisible(this.mode != ListPanelMode.TITLE);
-		
+
 		if (getIcon() != null) {
 			WebMarkupContainer ic = new WebMarkupContainer("icon");
 			ic.add(new org.apache.wicket.AttributeModifier("class", getIcon()));
@@ -214,7 +211,7 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 		}
 
 		if (isImageVisible()) {
-			
+
 			String imageSrc = getImageSrc();
 
 			if (imageSrc != null) {
@@ -238,23 +235,11 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 			};
 			this.imageContainer.addOrReplace(noimage);
 		}
-	
-	
-	
-	
-	
-	
-	
 	}
-	 
-	
 
-
-	
 	public WebMarkupContainer getObjectMenu() {
 		return null;
 	}
-
 
 	protected IModel<String> getObjectSubtitle() {
 		return subtitle;
@@ -270,6 +255,10 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 
 	public String getImageSrc() {
 		return null;
+	}
+
+	protected io.demo.model.db.service.ServerConfigurationDBService getConfigService() {
+		return (io.demo.model.db.service.ServerConfigurationDBService) ServiceLocator.getInstance().getBean(io.demo.model.db.service.ServerConfigurationDBService.class);
 	}
 
 	protected String getImageCss() {
@@ -294,8 +283,5 @@ public abstract class DemoObjectListItemPanel<T extends RAGDocumento>  extends M
 		}
 		return str.toString();
 	}
-	
-	
-	
-	
+
 }

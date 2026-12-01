@@ -330,15 +330,18 @@ public class PJSFSentenciaParserService extends BaseService {
 		return sumario;
 	}
 
-	/** index where the body text starts: beginning of the first word containing a lowercase letter, or -1 */
+	/**
+	 * index where the body text starts, or -1. Title and text are concatenated
+	 * without a separator (e.g. "...CRITERIORECTORNo resultan"), so the text
+	 * starts at the capital letter right before the first lowercase letter (the
+	 * "N" of "No"); everything before it belongs to the title.
+	 */
 	private int findTextStart(String s) {
 		for (int i = 0; i < s.length(); i++) {
 			if (Character.isLowerCase(s.charAt(i))) {
-				// back up to the start of the word
-				int start = i;
-				while (start > 0 && Character.isLetter(s.charAt(start - 1)))
-					start--;
-				return start;
+				if (i > 0 && Character.isUpperCase(s.charAt(i - 1)))
+					return i - 1;
+				return i;
 			}
 		}
 		return -1;

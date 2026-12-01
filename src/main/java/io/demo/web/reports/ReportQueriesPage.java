@@ -23,24 +23,26 @@ import org.wicketstuff.annotation.mount.MountPath;
 import io.demo.Logger;
 import io.demo.model.Query;
 import io.demo.model.Role;
-import io.demo.model.Stat;
+
 import io.demo.model.User;
 import io.demo.model.db.service.QueryDBService;
 import io.demo.service.ServiceLocator;
 import io.demo.web.home.DemoHomePage;
-import io.demo.web.page.BasePage;
+
 import io.demo.web.page.DemoBasePage;
 import io.demo.web.panel.ObjectModel;
 import io.demo.web.panel.PageHeaderPanel;
-import io.demo.web.panel.SimpleHeaderPanel;
+
 import io.wktui.error.ErrorPanel;
 import io.wktui.nav.breadcrumb.BreadCrumb;
+import io.wktui.nav.breadcrumb.HREFBCElement;
 import io.wktui.struct.list.ListPanel;
 import io.wktui.struct.list.ListPanelMode;
 
 /**
  * Report of the 1000 most recent user queries.
  */
+@org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation({ io.demo.model.Role.ROLE_ADMIN })
 @MountPath("/reports/queries")
 public class ReportQueriesPage extends DemoBasePage {
 
@@ -53,42 +55,36 @@ public class ReportQueriesPage extends DemoBasePage {
 	private static final int MAX_QUERIES = 10000;
 
 	private List<IModel<Query>> queries;
-	
+
 	private DateRange selectedRange = DateRange.LAST_7_DAYS;
 
 	private WebMarkupContainer signinContainer;
-	
 
 	public ReportQueriesPage(PageParameters parameters) {
 		super(parameters);
 	}
 
-	
 	@Override
 	public boolean canAccess(Optional<User> ouser) {
-		
+
 		if (ouser.isEmpty())
 			return false;
-		
-		
-		
+
 		Role role = ouser.get().getRole();
-		
-		if (role==null)
+
+		if (role == null)
 			return false;
-		
-	
+
 		return true;
-		
-		
-	} 
-	
+
+	}
+
 	@Override
 	public void onInitialize() {
 		super.onInitialize();
 
 		loadRows();
-		
+
 		DropDownChoice<DateRange> rangeSelector = new DropDownChoice<DateRange>("queriesRangeSelector", new PropertyModel<DateRange>(this, "selectedRange"), Arrays.asList(DateRange.values()), new IChoiceRenderer<DateRange>() {
 			private static final long serialVersionUID = 1L;
 
@@ -122,14 +118,23 @@ public class ReportQueriesPage extends DemoBasePage {
 			}
 		});
 		add(rangeSelector);
-		
 
 		ListPanel<Query> queryListPanel = new ListPanel<Query>("queryList") {
 			private static final long serialVersionUID = 1L;
 
 			@Override
 			public IModel<String> getItemLabel(IModel<Query> model) {
-				return Model.of(model.getObject().getQuery());
+
+				
+				String userName = "";
+				
+				if (model.getObject().getLastModifiedUser() != null) {
+					Optional<User> user = getUserDBService().findById(model.getObject().getLastModifiedUser().getId());
+					if (user.isPresent())
+						userName = user.get().getUsername();
+
+				}
+				return Model.of(model.getObject().getQuery() + " <i>( "+ userName + " )</i>" );
 			}
 
 			@Override
@@ -154,97 +159,73 @@ public class ReportQueriesPage extends DemoBasePage {
 		queryListPanel.setSettings(true);
 		signinContainer.add(queryListPanel);
 	}
-	
 
 	/**
-	private void buildSigninList() {
+	 * private void buildSigninList() {
+	 * 
+	 * ZoneId zoneId = getZoneId(); OffsetDateTime from =
+	 * selectedRange.getFrom(zoneId); OffsetDateTime to =
+	 * selectedRange.getTo(zoneId);
+	 * 
+	 * List<Stat> signins = getStatDBService().getRecentSignins(from, to);
+	 * 
+	 * rows = new ArrayList<>(); for (Stat v : signins) { String name =
+	 * displayName(v.getUser()); String ts = v.getTimestamp() != null ?
+	 * df.format(v.getTimestamp().atZoneSameInstant(zoneId)) : ""; rows.add(new
+	 * VisitRow(name, ts)); }
+	 * 
+	 * signinListPanel = new ListPanel<VisitRow>("signinList") { private static
+	 * final long serialVersionUID = 1L;
+	 * 
+	 * @Override public IModel<String> getItemLabel(IModel<VisitRow> model) {
+	 *           VisitRow row = model.getObject(); return Model.of("<span
+	 *           class=\"float-start\">" + row.getName() + "</span><span
+	 *           class=\"float-end\">" + row.getTimestamp() + "</span>"); }
+	 * 
+	 * @Override public List<IModel<VisitRow>> getItems() { List<IModel<VisitRow>>
+	 *           models = new ArrayList<>(); for (VisitRow row : rows)
+	 *           models.add(Model.of(row)); return models; } };
+	 *           signinListPanel.setHasExpander(false);
+	 *           signinListPanel.setLiveSearch(false);
+	 *           signinListPanel.setSettings(false);
+	 *           signinContainer.addOrReplace(signinListPanel); }
+	 **/
 
-		ZoneId zoneId = getZoneId();
-		OffsetDateTime from = selectedRange.getFrom(zoneId);
-		OffsetDateTime to = selectedRange.getTo(zoneId);
-
-		List<Stat> signins = getStatDBService().getRecentSignins(from, to);
-
-		rows = new ArrayList<>();
-		for (Stat v : signins) {
-			String name = displayName(v.getUser());
-			String ts = v.getTimestamp() != null ? df.format(v.getTimestamp().atZoneSameInstant(zoneId)) : "";
-			rows.add(new VisitRow(name, ts));
-		}
-
-		signinListPanel = new ListPanel<VisitRow>("signinList") {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public IModel<String> getItemLabel(IModel<VisitRow> model) {
-				VisitRow row = model.getObject();
-				return Model.of("<span class=\"float-start\">" + row.getName() + "</span><span class=\"float-end\">" + row.getTimestamp() + "</span>");
-			}
-
-			@Override
-			public List<IModel<VisitRow>> getItems() {
-				List<IModel<VisitRow>> models = new ArrayList<>();
-				for (VisitRow row : rows)
-					models.add(Model.of(row));
-				return models;
-			}
-		};
-		signinListPanel.setHasExpander(false);
-		signinListPanel.setLiveSearch(false);
-		signinListPanel.setSettings(false);
-		signinContainer.addOrReplace(signinListPanel);
-	}
-	**/
-	
 	protected Panel createHeaderPanel() {
+	
+		
+
 		try {
-
 			BreadCrumb<Void> bc = createBreadCrumb();
-			bc.addElement(new io.wktui.nav.breadcrumb.BCElement( Model.of("Consultas")));
-
-			// bc.addElement(new HREFBCElement("/home", Model.of("home")));
-
-			//SimpleHeaderPanel ph = new SimpleHeaderPanel("page-header", getOptionalSessionUserModel());
-			
-			PageHeaderPanel<User> ph = new PageHeaderPanel<User>("page-header", getSessionUserModel(), Model.of("Consultas"));
+			// bc.addElement(new BCElement(getLabel("security")));
+			bc.addElement(new io.wktui.nav.breadcrumb.BCElement(getLabel("query-log")));
+				io.demo.web.panel.JumboPageHeaderPanel<Void> ph = new io.demo.web.panel.JumboPageHeaderPanel<Void>("page-header", null, getLabel("query-log"));
+			ph.setContext(getLabel("reports"));
 			ph.setBreadCrumb(bc);
-			
-			
-
-			// bc.addElement(new BCElement(new
-			// Model<String>(getModel().getObject().getDisplayname())));
-			// JumboPageHeaderPanel<Candidate> ph = new
-			// JumboPageHeaderPanel<Candidate>("page-header", getModel(), new
-			// Model<String>(getModel().getObject().getDisplayname()));
-			// ph.setHeaderCss("mb-0 pb-2 border-none");
-			// ph.setIcon(Candidate.getIcon());
-			// ph.setBreadCrumb(bc);
-			// ph.setContext(getLabel("candidate"));
-			// return (ph);
-
+			ph.setIcon(Query.getIcon());
+			ph.setHeaderCss("mb-0 pb-2 border-none");
 			return ph;
 
 		} catch (Exception e) {
 			logger.error(e);
-			return new ErrorPanel("page-header", e);
+			return (new ErrorPanel("page-header", e));
+
 		}
+		
+		 
 	}
-	
 
 	private void loadRows() {
 		this.queries = new ArrayList<IModel<Query>>();
 		try {
-			
 
 			ZoneId zoneId = getZoneId();
-			
+
 			OffsetDateTime from = selectedRange.getFrom(zoneId);
 			OffsetDateTime to = selectedRange.getTo(zoneId);
 
 			List<Query> list = getQueryDBService().getRecent(MAX_QUERIES, from, to);
 
-			
-			
 			for (Query q : list)
 				queries.add(new ObjectModel<Query>(q));
 		} catch (Exception e) {
@@ -278,10 +259,9 @@ public class ReportQueriesPage extends DemoBasePage {
 			queries.forEach(m -> m.detach());
 	}
 
-
 	@Override
 	protected void addListeners() {
 		// TODO Auto-generated method stub
-		
+
 	}
 }

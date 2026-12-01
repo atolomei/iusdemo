@@ -114,17 +114,28 @@ public class KbeeRAGClient {
 	 * "low".
 	 */
 	public RagResponse executeQuery(String question, java.util.Map<String, String> parameters, int topK, io.demo.results.ReasoningEffortOption reasoningEffort) {
+		return executeQuery(question, parameters, topK, reasoningEffort, null);
+	}
+
+	/**
+	 * Same as above, but also sends the {@code userId} to the server (omitted when
+	 * null or when {@link Settings#isRagUserIdEnabled()} is false, for servers that
+	 * do not support it).
+	 */
+	public RagResponse executeQuery(String question, java.util.Map<String, String> parameters, int topK, io.demo.results.ReasoningEffortOption reasoningEffort, String userId) {
 
 		try {
 
 			int rerankTopK = (topK > 0) ? topK : ((reasoningEffort != null) ? reasoningEffort.getTopK() : settings.getRagTopK());
 			if (question.trim().toLowerCase().contains("suprema")) {
-				rerankTopK = Math.max(rerankTopK, 40);
+				rerankTopK = Math.max(rerankTopK, 50);
 			}
 
 			String reasoningEffortKey = (reasoningEffort != null) ? reasoningEffort.getKey() : null;
 
-			String requestBody = mapper.writeValueAsString(new RagRequest(question, parameters, rerankTopK, settings.getRagLlm(), reasoningEffortKey));
+			String serverUserId = (settings.isRagUserIdEnabled() && userId != null && !userId.isBlank()) ? userId : null;
+
+			String requestBody = mapper.writeValueAsString(new RagRequest(question, parameters, rerankTopK, settings.getRagLlm(), reasoningEffortKey, serverUserId));
 
 			HttpRequest request = HttpRequest.newBuilder().uri(URI.create(getAnswerUrl())).timeout(Duration.ofMinutes(settings.getSearchTimeOutMinutes())).header("Content-Type", "application/json").header("Authorization", basicAuth())
 					.POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8)).build();
@@ -400,8 +411,25 @@ public class KbeeRAGClient {
 			if (response.statusCode() != 200)
 				throw new RuntimeException("Kbee RAG Server returned HTTP " + response.statusCode() + " | " + getAuditSearchesUrl());
 
-			return mapper.readValue(response.body(), new tools.jackson.core.type.TypeReference<List<SearchAuditResponse>>() {
+			
+			
+			List<SearchAuditResponse> list = mapper.readValue(response.body(), new tools.jackson.core.type.TypeReference<List<SearchAuditResponse>>() {
 			});
+			
+			
+			list.forEach( i -> { 
+				
+				logger.debug("SearchAuditResponse:");
+				logger.debug("Audit search response question: " + i.question());
+				logger.debug("Parameters->" + i.parameters().toString());
+				logger.debug("Sources->" + i.response().sources().size());
+				logger.debug("--");
+				
+				//logger.debug("Audit search response: " + i.toString()); 
+			
+			} );
+			
+			return list;
 
 		} catch (RuntimeException e) {
 			logger.error(e);

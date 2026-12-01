@@ -120,30 +120,62 @@ public class UserPasswordPage extends DemoBasePage {
 
 		add(new Toolbar("toolbar", items));
 	}
-
+ 
+	 
+	
 	@Override
 	protected Panel createHeaderPanel() {
+
 		try {
 			BreadCrumb<Void> bc = createBreadCrumb();
-			bc.addElement(new HREFBCElement("/users", getLabel("users")));
-
-			String title = model != null ? model.getObject().getDisplayname() : "";
-			bc.addElement(new BCElement(Model.of(title)));
+			// bc.addElement(new BCElement(getLabel("security")));
+			
+			if (isRoot(getSessionUser()) || isAdmin(getSessionUser())) {
+				bc.addElement(new HREFBCElement("/users", getLabel("users") ));
+				bc.addElement(new HREFBCElement("/user/"+getModel().getObject().getId().toString() , Model.of(getModel().getObject().getDisplayname())));
+			}
+			
+			
 			bc.addElement(new BCElement(getLabel("password")));
 
-			SimpleHeaderPanel ph = new SimpleHeaderPanel("page-header", getOptionalSessionUserModel());
+			String name = getModel().getObject().getDisplayname();
+
+			io.demo.web.panel.JumboPageHeaderPanel<Void> ph = new io.demo.web.panel.JumboPageHeaderPanel<Void>("page-header", null, ((name != null && !name.isBlank()) ? Model.of(name) : getLabel("user")));
+
+			ph.setContext(getLabel("user"));
 			ph.setBreadCrumb(bc);
+			ph.setIcon(User.getIcon());
+			ph.setHeaderCss("mb-0 pb-2 border-none");
 			return ph;
 
 		} catch (Exception e) {
 			logger.error(e);
-			return new ErrorPanel("page-header", e);
+			return (new ErrorPanel("page-header", e));
+
 		}
+
+		/**
+		 * try { BreadCrumb<Void> bc = createBreadCrumb(); bc.addElement(new
+		 * HREFBCElement("/users", getLabel("users")));
+		 * 
+		 * String title = model != null ? model.getObject().getDisplayname() : "";
+		 * bc.addElement(new BCElement(Model.of(title)));
+		 * 
+		 * SimpleHeaderPanel ph = new SimpleHeaderPanel("page-header",
+		 * getOptionalSessionUserModel()); ph.setBreadCrumb(bc); return ph;
+		 * 
+		 * } catch (Exception e) { logger.error(e); return new ErrorPanel("page-header",
+		 * e); }
+		 **/
+
 	}
+	
+	
 
 	@Override
 	protected String getToolbarTitle() {
-		return "Buscador Juridico";
+		return getServerConfiguration().getAppName();
+		
 	}
 
 	@Override

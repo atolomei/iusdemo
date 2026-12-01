@@ -76,14 +76,11 @@ import wktui.base.UIEventListener;
  *
  *
  *
- * Terminal 1 — Reranker:
-    cd ~/eclipse-workspace/qwenn-reranker 
-    source .venv/bin/activate 
-    python -m uvicorn app:app --host 127.0.0.1 --port 8001
+ * Terminal 1 — Reranker: cd ~/eclipse-workspace/qwenn-reranker source
+ * .venv/bin/activate python -m uvicorn app:app --host 127.0.0.1 --port 8001
  * 
  * 
- * Terminal 2 — comprobar: 
- * curl http://127.0.0.1:8001/health
+ * Terminal 2 — comprobar: curl http://127.0.0.1:8001/health
  *
  *
  * 
@@ -128,6 +125,8 @@ import wktui.base.UIEventListener;
  * instancia habitual
  *
  * 
+ * https://lex.kbee.io/api/file/pjsf/pjsf/52783
+ * 
  * 
  * 
  */
@@ -152,52 +151,54 @@ public class DemoHomePage extends DemoBasePage {
 
 	private Panel pageHeader;
 
-	
-	
+	/** Matomo trackSiteSearch script for a search executed on the first render. */
+	private String initialSearchScript;
+
 	public DemoHomePage() {
 		this(new PageParameters());
 	}
-
-	
-	public boolean canAccess(Optional<User> ouser) {
-
-		if (ouser.isEmpty())
-			return false;
-		
-		
-		
-		Role role = ouser.get().getRole();
-		
-		if (role==null)
-			return false;
-		
-	
-		return true;
-	
-	} 
-
-
 	
 	public DemoHomePage(PageParameters parameters) {
 		super(parameters);
 	}
+	
+
+	public boolean canAccess(Optional<User> ouser) {
+
+		if (ouser.isEmpty())
+			return false;
+
+		Role role = ouser.get().getRole();
+
+		if (role == null)
+			return false;
+
+		return true;
+
+	}
+
+	
 
 	@Override
 	public void addListeners() {
-		
+
 		add(new UIEventListener<SearchEvent>() {
 			private static final long serialVersionUID = 1L;
 
 			@Override
 			public void onEvent(SearchEvent event) {
 
-				logger.debug("search event received: " + event.toString());
-				
+				logger.debug("search event received -> " + event.toString());
+
 				// execute the search and replace the results panel
-				executeSearch(event.getSearchText(), event.getDateRange(), event.getSubjectOption(), event.getReasoningEffortOption());
+				int total = executeSearch(event.getSearchText(), event.getDateRange(), event.getSubjectOption(), event.getReasoningEffortOption());
+
+				// Matomo site search tracking (no-op if Matomo is not the active provider)
+				if (total >= 0)
+					trackSiteSearch(event.getTarget(), event.getSearchText(), event.getSubjectOption() != null ? event.getSubjectOption().getLabel() : null, total);
 
 				// update the user's query history
-				//getQueryHistoryService().record(event.getSearchText());
+				// getQueryHistoryService().record(event.getSearchText());
 
 				// add the container to the target so the replaced results panel is refreshed
 				event.getTarget().add(getContainer());
@@ -207,7 +208,7 @@ public class DemoHomePage extends DemoBasePage {
 
 	@Override
 	protected String getToolbarTitle() {
-		return "Buscador Juridico";
+		return getLabel("toolbartitle").getObject();
 	}
 
 	protected void initHeaderPanel() {
@@ -257,6 +258,9 @@ public class DemoHomePage extends DemoBasePage {
 	public void onInitialize() {
 		super.onInitialize();
 
+		String name = getServerConfiguration().getAppName();
+		add(new Label("appName", Model.of(name != null && !name.isBlank() ? name : "ANTECEDENTES JURISPRUDENCIALES")));
+
 		container = new WebMarkupContainer("container");
 		container.setOutputMarkupId(true);
 		add(container);
@@ -269,12 +273,10 @@ public class DemoHomePage extends DemoBasePage {
 		if (query != null && !query.isEmpty()) {
 
 			// restore the toolbar filters from the page parameters (query history)
-			io.demo.results.DateRange dateRange = io.demo.results.DateRange
-					.fromOrdinal(getPageParameters().get("dateRangeOption").toInt(io.demo.results.DateRange.getDefault().ordinal()));
-		
-			io.demo.results.SubjectOption subjectOption = io.demo.results.SubjectOption
-					.fromOrdinal(getPageParameters().get("subjectOption").toInt(io.demo.results.SubjectOption.getDefault().ordinal()));
-			
+			io.demo.results.DateRange dateRange = io.demo.results.DateRange.fromOrdinal(getPageParameters().get("dateRangeOption").toInt(io.demo.results.DateRange.getDefault().ordinal()));
+
+			io.demo.results.SubjectOption subjectOption = io.demo.results.SubjectOption.fromOrdinal(getPageParameters().get("subjectOption").toInt(io.demo.results.SubjectOption.getDefault().ordinal()));
+
 			io.demo.results.ReasoningEffortOption reasoningEffortOption = io.demo.results.ReasoningEffortOption
 					.fromOrdinal(getPageParameters().get("reasoningEffortOption").toInt(io.demo.results.ReasoningEffortOption.getDefault().ordinal()));
 
@@ -284,7 +286,20 @@ public class DemoHomePage extends DemoBasePage {
 			searchFormEditor.setReasoningEffortOption(reasoningEffortOption);
 			searchFormEditor.setText(query);
 
-			executeSearch(query, dateRange, subjectOption, reasoningEffortOption);
+			int total = -1;
+
+			// query clicked in the server's recent queries: show the response
+			// already downloaded, without executing the query on the server
+			String auditId = getPageParameters().get("auditId").toOptionalString();
+			if (auditId != null && !auditId.isEmpty())
+				total = showStoredSearch(auditId, query);
+
+			if (total < 0)
+				total = executeSearch(query, dateRange, subjectOption, reasoningEffortOption);
+
+			if (total >= 0) {
+				initialSearchScript = getTrackSiteSearchScript(query, subjectOption != null ? subjectOption.getLabel() : null, total);
+			}
 
 		} else {
 			container.add(new InvisiblePanel("results"));
@@ -296,61 +311,152 @@ public class DemoHomePage extends DemoBasePage {
 		return this.container;
 	}
 
-	public void executeSearch(String searchText) {
-		executeSearch(searchText, null, null, null);
+	@Override
+	public void renderHead(org.apache.wicket.markup.head.IHeaderResponse response) {
+		super.renderHead(response);
+		// search coming from the "query" page parameter: track it on the first render
+		if (initialSearchScript != null)
+			response.render(org.apache.wicket.markup.head.OnDomReadyHeaderItem.forScript(initialSearchScript));
 	}
 
-	public void executeSearch(String searchText, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+	public int executeSearch(String searchText) {
+		return executeSearch(searchText, null, null, null);
+	}
+
+	/**
+	 * @return the number of results, or -1 if the search failed
+	 */
+	public int executeSearch(String searchText, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 
 		List<IModel<RAGSentencia>> list = new ArrayList<IModel<RAGSentencia>>();
 
 		// honor the user's preference on using the query cache
 		boolean useCache = getSettingsService().isUseCacheQueries();
-		
-		
-		//if  (searchText == null || searchText.isEmpty()) {
-			//searchText="Precedente sobre si puede rechazarse una demanda laboral por incapacidad cuando no se acredita la incapacidad con prueba médica";
-	
-		//}
+
+		// if (searchText == null || searchText.isEmpty()) {
+		// searchText="Precedente sobre si puede rechazarse una demanda laboral por
+		// incapacidad cuando no se acredita la incapacidad con prueba médica";
+
+		// }
 
 		try {
 			ZoneId zoneId = ZoneId.systemDefault();
 			OffsetDateTime fromDate = dateRange != null ? dateRange.getFrom(zoneId) : null;
-			String subject= subjectOption !=null ? subjectOption.getLabel() : null;
-			
-			getLegalSearchService().search(searchText, fromDate,  null, subject, getSessionUser().get(), getSessionId().orElse("no-session"), useCache, dateRange, subjectOption, 
-					reasoningEffortOption).forEach(item -> list.add(new Model<RAGSentencia>(item)));
-			
+			String subject = subjectOption != null ? subjectOption.getLabel() : null;
+
+			getLegalSearchService().search(searchText, fromDate, null, subject, getSessionUser().get(), getSessionId().orElse("no-session"), useCache, dateRange, subjectOption, reasoningEffortOption)
+					.forEach(item -> list.add(new Model<RAGSentencia>(item)));
+
 		} catch (Exception e) {
 			// the RAG server could not be reached (and the query was not cached):
 			// display an error panel in place of the results so the application
 			// keeps working with cached queries/contents only
 			logger.error(e, "search failed (RAG server unavailable?)");
-			
-			
-			if (e.getCause()!=null && e.getCause() instanceof ConnectException) {
+
+			if (e.getCause() != null && e.getCause() instanceof ConnectException) {
 				logger.error("RAG server connection refused. Check if the RAG server is running.");
-				getContainer().addOrReplace(new ErrorPanel("results", Model.of("No se pudo ejecutar la búsqueda. Error de conexión al servidor de inferencias ("+e.getCause().getClass().getSimpleName()+")" )));
-				
-			}
-			else {
+				getContainer().addOrReplace(new ErrorPanel("results", Model.of("No se pudo ejecutar la búsqueda. Error de conexión al servidor de inferencias (" + e.getCause().getClass().getSimpleName() + ")")));
+
+			} else {
 				getContainer().addOrReplace(new ErrorPanel("results", e));
 			}
-			return;
+			return -1;
 		}
 
 		resultsPanel = new ResultsPanel<RAGSentencia>("results", list);
-		
-		
+
 		String key = getQueryLogService().queryKey(searchText, dateRange, subjectOption, reasoningEffortOption);
-				
+
 		Optional<Query> o = getQueryDBService().findByKey(key);
-		
+
+		showResults(o, dateRange, subjectOption, reasoningEffortOption);
+
+		logQueryStat(o);
+
+		return list.size();
+	}
+
+	/**
+	 * Logs one {@link io.demo.model.Stat} (action QUERY) for a query executed or
+	 * opened by the user. The usage reports count these stats.
+	 */
+	private void logQueryStat(Optional<Query> o) {
+		try {
+			Optional<User> ou = getSessionUser();
+			if (ou.isEmpty())
+				return;
+
+			String userAgent = null;
+			org.apache.wicket.request.Request request = org.apache.wicket.request.cycle.RequestCycle.get().getRequest();
+			if (request instanceof org.apache.wicket.protocol.http.servlet.ServletWebRequest sr)
+				userAgent = ((jakarta.servlet.http.HttpServletRequest) sr.getContainerRequest()).getHeader("User-Agent");
+
+			io.demo.service.LogVisitService service = (io.demo.service.LogVisitService) io.demo.service.ServiceLocator.getInstance().getBean(io.demo.service.LogVisitService.class);
+			service.logQuery(ou.get().getId(), getSessionId().orElse(null), userAgent, o.map(Query::getId).orElse(null));
+
+		} catch (Exception e) {
+			logger.error(e, "could not log query stat");
+		}
+	}
+
+	/**
+	 * Displays the response already downloaded from the server for a recent query
+	 * (no call to the RAG server).
+	 *
+	 * @return the number of results, or -1 if the stored response is not available
+	 */
+	public int showStoredSearch(String auditId, String searchText) {
+
+		Optional<List<RAGSentencia>> stored = getLegalSearchService().openRecent(auditId, searchText, getSessionUser().orElse(null), getSessionId().orElse("no-session"));
+
+		if (stored.isEmpty())
+			return -1;
+
+		io.demo.service.rag.RagResponse response = getLegalSearchService().getRecentQueriesService().getStoredResponse(auditId);
+		Optional<Query> o = getLegalSearchService().findLoggedRecent(response, searchText);
+
+		// ResultsPanel requires a Query: if it could not be logged, fall back to a normal search
+		if (o.isEmpty())
+			return -1;
+
+		List<IModel<RAGSentencia>> list = new ArrayList<IModel<RAGSentencia>>();
+		stored.get().forEach(item -> list.add(new Model<RAGSentencia>(item)));
+
+		resultsPanel = new ResultsPanel<RAGSentencia>("results", list);
+		resultsPanel.setClientFilters(false);
+
+		// estimate the toolbar values from the parameters saved with the recent query
+		io.demo.service.RecentQueriesService.RecentQuery recent = getLegalSearchService().getRecentQueriesService().findRecent(auditId);
+
+		io.demo.results.DateRange dateRange = null;
+		io.demo.results.SubjectOption subjectOption = null;
+		io.demo.results.ReasoningEffortOption reasoningEffortOption = null;
+
+		if (recent != null) {
+			java.util.Map<String, String> params = recent.parameters();
+			dateRange = io.demo.results.DateRange.estimate(params != null ? params.get("fromDate") : null, recent.startedAt());
+			subjectOption = io.demo.results.SubjectOption.fromLabel(params != null ? params.get("subject") : null);
+			reasoningEffortOption = io.demo.results.ReasoningEffortOption.fromTopK(recent.requestedTopK());
+
+			searchFormEditor.setDateRange(dateRange);
+			searchFormEditor.setSubjectOption(subjectOption);
+			searchFormEditor.setReasoningEffortOption(reasoningEffortOption);
+		}
+
+		showResults(o, dateRange, subjectOption, reasoningEffortOption);
+
+		logQueryStat(o);
+
+		return list.size();
+	}
+
+	private void showResults(Optional<Query> o, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+
 		if (o.isPresent()) {
 			Query q = o.get();
-			resultsPanel.setQueryModel( new ObjectModel<Query>(q));
+			resultsPanel.setQueryModel(new ObjectModel<Query>(q));
 		}
-		
+
 		resultsPanel.setDateRange(dateRange);
 		resultsPanel.setSubjectOption(subjectOption);
 		resultsPanel.setTotalOption(io.demo.results.TotalOption.getDefault());
@@ -358,21 +464,15 @@ public class DemoHomePage extends DemoBasePage {
 
 		getContainer().addOrReplace(resultsPanel);
 	}
-	
-
-
-	
-
 
 	private Optional<String> getSessionId() {
 		try {
 			if (org.apache.wicket.Session.exists())
-				return Optional.of( org.apache.wicket.Session.get().getId() );
+				return Optional.of(org.apache.wicket.Session.get().getId());
 		} catch (Exception e) {
 			logger.debug("no wicket session available");
 		}
 		return Optional.empty();
 	}
-	
 
 }

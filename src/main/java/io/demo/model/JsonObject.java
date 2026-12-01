@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class JsonObject implements Jsonable {
 
+	@SuppressWarnings("unused")
 	static private Logger logger =	Logger.getLogger(JsonObject.class.getName());
 
 	@JsonIgnore 

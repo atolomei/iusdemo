@@ -42,6 +42,7 @@ import io.demo.results.ReasoningEffortOption;
 import io.demo.results.SubjectOption;
 import io.demo.service.QueryHistoryService;
 import io.demo.service.QueryLogService;
+import io.demo.service.RecentQueriesService;
 import io.demo.service.ServiceLocator;
 import io.demo.service.UserSettingsService;
 import io.demo.service.rag.KbeeRAGClient;
@@ -52,6 +53,27 @@ import io.wktui.error.SimpleAlertRow;
 import io.wktui.event.MenuAjaxEvent;
 import wktui.base.InvisiblePanel;
 
+/**
+ * 
+ * 
+ *  - ID o Carátula del fallo
+ *  - Dentro del texto del fallo
+ *  - Tribunal
+ *  - Juez
+ *  - Voto en disidencia [Todos, en disidencia, en mayoria]
+ *  - Referencia Normativa o jurisprudencial [Todos, con referencia, sin referencia]
+ *  
+ *  
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ */
 public class SearchFormEditor extends ObjectEditor<String> {
 
 	private static final long serialVersionUID = 1L;
@@ -72,7 +94,10 @@ public class SearchFormEditor extends ObjectEditor<String> {
 	/** Whether the history section is expanded. Collapsed by default. */
 	private boolean historyVisible = false;
 
-	/** Container of the recent queries saved on the RAG server (collapsed by default). */
+	/**
+	 * Container of the recent queries saved on the RAG server (collapsed by
+	 * default).
+	 */
 	private WebMarkupContainer serverHistoryContainer;
 
 	private boolean serverHistoryVisible = false;
@@ -83,8 +108,11 @@ public class SearchFormEditor extends ObjectEditor<String> {
 	/** recent queries from the RAG server, as light serializable items */
 	private List<ServerQueryItem> serverItems = new ArrayList<>();
 
-	/** Light view of a {@link io.demo.service.rag.SearchAuditResponse}, safe to keep in the session. */
-	private record ServerQueryItem(String question, String user, String date, String result) implements java.io.Serializable {
+	/**
+	 * Light view of a {@link io.demo.service.rag.SearchAuditResponse}, safe to keep
+	 * in the session.
+	 */
+	private record ServerQueryItem(String id, String question, String user, String date, String result) implements java.io.Serializable {
 	}
 
 	/** toolbar selections passed to the ResultsPanel with the SearchEvent */
@@ -92,8 +120,6 @@ public class SearchFormEditor extends ObjectEditor<String> {
 	private SubjectOption subjectOption = SubjectOption.getDefault();
 	private ReasoningEffortOption reasoningEffortOption = ReasoningEffortOption.getDefault();
 
-
-	
 	public SearchFormEditor(String id) {
 		this(id, Model.of(new String()));
 	}
@@ -101,10 +127,17 @@ public class SearchFormEditor extends ObjectEditor<String> {
 	public SearchFormEditor(String id, IModel<String> model) {
 		super(id, model);
 		this.setOutputMarkupId(true);
+		// defaults saved on the ServerConfiguration (setters may override them later)
+		try {
+			io.demo.model.ServerConfiguration cfg = ((io.demo.model.db.service.ServerConfigurationDBService) ServiceLocator.getInstance()
+					.getBean(io.demo.model.db.service.ServerConfigurationDBService.class)).getCachedConfiguration();
+			this.dateRange = DateRange.fromKey(cfg.getDateRangeDefault());
+			this.reasoningEffortOption = ReasoningEffortOption.fromKey(cfg.getReasoningEffortDefault());
+		} catch (Exception e) {
+			logger.error(e);
+		}
 	}
-	
-	
-	
+
 	public DateRange getDateRange() {
 		return dateRange;
 	}
@@ -137,7 +170,6 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		this.text = text;
 	}
 
-
 	@Override
 	public void onDetach() {
 		super.onDetach();
@@ -150,6 +182,9 @@ public class SearchFormEditor extends ObjectEditor<String> {
 
 		// setUpModel();
 
+		serverMineTab = ((isRoot() || isAdmin()) ? false : true);
+		
+		
 		this.historyContainer = new WebMarkupContainer("historyContainer") {
 			private static final long serialVersionUID = 1L;
 
@@ -206,12 +241,12 @@ public class SearchFormEditor extends ObjectEditor<String> {
 				java.util.Arrays.asList(SubjectOption.values()), new org.apache.wicket.markup.html.form.ChoiceRenderer<SubjectOption>("label"));
 		getForm().add(subject);
 
-		org.apache.wicket.markup.html.form.DropDownChoice<ReasoningEffortOption> effort = new org.apache.wicket.markup.html.form.DropDownChoice<ReasoningEffortOption>("reasoningeffort", new PropertyModel<ReasoningEffortOption>(this, "reasoningEffortOption"),
-				java.util.Arrays.asList(ReasoningEffortOption.values()), new org.apache.wicket.markup.html.form.ChoiceRenderer<ReasoningEffortOption>("label"));
+		org.apache.wicket.markup.html.form.DropDownChoice<ReasoningEffortOption> effort = new org.apache.wicket.markup.html.form.DropDownChoice<ReasoningEffortOption>("reasoningeffort",
+				new PropertyModel<ReasoningEffortOption>(this, "reasoningEffortOption"), java.util.Arrays.asList(ReasoningEffortOption.values()), new org.apache.wicket.markup.html.form.ChoiceRenderer<ReasoningEffortOption>("label"));
 		getForm().add(effort);
 
 		// --- alert displayed at the bottom when the RAG server is not accessible ---
-		add(new AlertPanel<Void>("ragAlert", AlertPanel.DANGER, getLabel("rag-not-available")) {
+		addOrReplace(new AlertPanel<Void>("ragAlert", AlertPanel.DANGER, getLabel("rag-not-available")) {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -266,26 +301,21 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		getForm().add(sm);
 
 		// link to expand/collapse the recent queries panel
-		AjaxLink<Void> toggleHistory = new AjaxLink<Void>("toggleHistory") {
-			private static final long serialVersionUID = 1L;
 
-			@Override
-			public void onClick(AjaxRequestTarget target) {
-				historyVisible = !historyVisible;
-				if (historyVisible)
-					refreshHistoryPanel();
-				target.add(SearchFormEditor.this);
-			}
-		};
-		toggleHistory.add(new Label("toggleHistoryLabel", new Model<String>() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public String getObject() {
-				return historyVisible ? "cerrar consultas recientes" : "ver consultas recientes";
-			}
-		}));
-		getForm().add(toggleHistory);
+		/**
+		 * AjaxLink<Void> toggleHistory = new AjaxLink<Void>("toggleHistory") { private
+		 * static final long serialVersionUID = 1L;
+		 * 
+		 * @Override public void onClick(AjaxRequestTarget target) { historyVisible =
+		 *           !historyVisible; if (historyVisible) refreshHistoryPanel();
+		 *           target.add(SearchFormEditor.this); } }; toggleHistory.add(new
+		 *           Label("toggleHistoryLabel", new Model<String>() { private static
+		 *           final long serialVersionUID = 1L;
+		 * 
+		 * @Override public String getObject() { return historyVisible ? "cerrar
+		 *           consultas recientes" : "ver consultas recientes"; } }));
+		 *           getForm().add(toggleHistory);
+		 **/
 
 		// ---- recent queries saved on the RAG server (2 tabs) ----
 
@@ -300,7 +330,15 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		this.serverHistoryContainer.setOutputMarkupPlaceholderTag(true);
 		add(this.serverHistoryContainer);
 
-		this.serverHistoryContainer.add(newServerTab("tabAll", false));
+		
+		if (isRoot() || isAdmin()) {
+			this.serverHistoryContainer.add(newServerTab("tabAll", false));
+		}
+		else {
+			this.serverHistoryContainer.add( new InvisiblePanel("tabAll"));
+		}
+		
+		
 		this.serverHistoryContainer.add(newServerTab("tabMine", true));
 
 		this.serverHistoryContainer.add(new Label("serverEmpty", "No hay consultas recientes") {
@@ -323,9 +361,12 @@ public class SearchFormEditor extends ObjectEditor<String> {
 
 					@Override
 					public void onClick() {
-						SearchFormEditor.this.onSearchServerHistory(q.question());
+						SearchFormEditor.this.onSearchServerHistory(q.id(), q.question());
 					}
 				};
+				
+				link.add( new org.apache.wicket.AttributeModifier("class", "title-link"));
+						;
 				link.add(new Label("serverItemText", q.question()));
 				item.add(link);
 				item.add(new Label("serverItemInfo", q.date() + (q.user() != null ? " - " + q.user() : "") + (q.result() != null && !"SUCCESS".equals(q.result()) ? " - " + q.result() : "")));
@@ -348,7 +389,7 @@ public class SearchFormEditor extends ObjectEditor<String> {
 
 			@Override
 			public String getObject() {
-				return serverHistoryVisible ? "cerrar consultas recientes (servidor)" : "ver consultas recientes (servidor)";
+				return serverHistoryVisible ? "cerrar consultas recientes" : "ver consultas recientes";
 			}
 		}));
 		getForm().add(toggleServerHistory);
@@ -368,7 +409,9 @@ public class SearchFormEditor extends ObjectEditor<String> {
 
 	}
 
-	/** Creates a tab link ("Todas" / "Mis consultas") of the server history panel. */
+	/**
+	 * Creates a tab link ("Todas" / "Mis consultas") of the server history panel.
+	 */
 	private AjaxLink<Void> newServerTab(String id, final boolean mine) {
 		AjaxLink<Void> tab = new AjaxLink<Void>(id) {
 			private static final long serialVersionUID = 1L;
@@ -384,30 +427,43 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		return tab;
 	}
 
-	/** Loads the recent queries from the RAG server for the selected tab. */
+	/**
+	 * Loads the recent queries for the selected tab from the local cache of
+	 * {@link RecentQueriesService} (no call to the RAG server).
+	 */
 	private void loadServerItems() {
 
 		int max = getUserSettingsService().getMaxHistory();
 
-		io.demo.service.LegalSearchService service = (io.demo.service.LegalSearchService) ServiceLocator.getInstance().getBean(io.demo.service.LegalSearchService.class);
+		RecentQueriesService service = (RecentQueriesService) ServiceLocator.getInstance().getBean(RecentQueriesService.class);
 
-		List<io.demo.service.rag.SearchAuditResponse> list = serverMineTab ? service.getMyRecentServerQueries(max) : service.getRecentServerQueries(max);
+		List<RecentQueriesService.RecentQuery> list;
+
+		if (serverMineTab) {
+			// temporary: the session user name is the userId
+			String username = getSessionUser().map(u -> u.getUsername()).orElse(null);
+			list = service.getMyRecentServerQueries(username, max);
+		} else {
+			list = service.getRecentServerQueries(max);
+		}
 
 		java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
 		List<ServerQueryItem> items = new ArrayList<>();
-		for (io.demo.service.rag.SearchAuditResponse r : list) {
-			if (r.question() == null || r.question().isBlank())
-				continue;
+		for (RecentQueriesService.RecentQuery r : list) {
 			String date = r.startedAt() != null ? r.startedAt().atZoneSameInstant(java.time.ZoneId.systemDefault()).format(fmt) : "";
-			items.add(new ServerQueryItem(r.question(), r.userId(), date, r.result() != null ? r.result().name() : null));
+			items.add(new ServerQueryItem(r.id(), r.question(), r.userId(), date, r.result()));
 		}
 		this.serverItems = items;
 	}
+	
 
-	protected void onSearchServerHistory(String question) {
+	protected void onSearchServerHistory(String auditId, String question) {
 		PageParameters params = new PageParameters();
 		params.add("query", question);
+		// lets DemoHomePage show the response already downloaded from the server
+		if (auditId != null)
+			params.add("auditId", auditId);
 		setResponsePage(new DemoHomePage(params));
 	}
 
@@ -429,8 +485,8 @@ public class SearchFormEditor extends ObjectEditor<String> {
 
 	/**
 	 * LoadableDetachableModel for a {@link io.demo.model.Query}: only the id is
-	 * kept across requests; the entity is reloaded from the database on demand
-	 * and released by Wicket's detach mechanism at the end of the request.
+	 * kept across requests; the entity is reloaded from the database on demand and
+	 * released by Wicket's detach mechanism at the end of the request.
 	 */
 	private static class QueryModel extends org.apache.wicket.model.LoadableDetachableModel<io.demo.model.Query> {
 
@@ -513,13 +569,12 @@ public class SearchFormEditor extends ObjectEditor<String> {
 				SearchFormEditor.this.onSearchHistory(model);
 			}
 
-			//@Override
-			//protected String getListGroupItemCss() {
-			//	return "list-group-item  border-0";
-			//}
+			// @Override
+			// protected String getListGroupItemCss() {
+			// return "list-group-item border-0";
+			// }
 		};
-		
-		
+
 		panel.setBorder(true);
 		panel.setHasExpander(false);
 		panel.setItemMenu(false);
@@ -542,10 +597,8 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		params.add("subjectOption", String.valueOf(logged.getSubjectOption()));
 		params.add("reasoningEffortOption", String.valueOf(logged.getReasoningEffortOption()));
 
-		
-		logger.debug(model.getObject().toString());;
-		
-		setResponsePage(new DemoHomePage(params));
+		logger.debug(model.getObject().toString());
+	 		setResponsePage(new DemoHomePage(params));
 
 	}
 

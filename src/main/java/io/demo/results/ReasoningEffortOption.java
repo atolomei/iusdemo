@@ -11,7 +11,7 @@ import java.util.ResourceBundle;
 public enum ReasoningEffortOption {
 
 	LOW("low", 40),
-	MEDIUM("medium", 60),
+	MEDIUM("medium", 50),
 	HIGH("high", 80),
 	XHIGH("xhigh", 100);
 	//MAX("max", 60);
@@ -58,6 +58,22 @@ public enum ReasoningEffortOption {
 				if (option.key.equalsIgnoreCase(key))
 					return option;
 		return getDefault();
+	}
+
+	/** Option whose topK is the closest to the given one; default if null. */
+	public static ReasoningEffortOption fromTopK(Integer topK) {
+		if (topK == null || topK <= 0)
+			return getDefault();
+		ReasoningEffortOption best = getDefault();
+		int bestDiff = Integer.MAX_VALUE;
+		for (ReasoningEffortOption o : values()) {
+			int diff = Math.abs(o.topK - topK);
+			if (diff < bestDiff) {
+				bestDiff = diff;
+				best = o;
+			}
+		}
+		return best;
 	}
 
 	@Override

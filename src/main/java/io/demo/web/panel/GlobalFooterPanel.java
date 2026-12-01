@@ -43,7 +43,7 @@ public class GlobalFooterPanel extends ModelPanel<User> {
 					
 					@Override
 					public void onClick() {
-						setResponsePage(new RedirectPage("/home"));
+						setResponsePage(new RedirectPage(io.demo.web.page.BasePage.ctxUrl("/home")));
 					}
 
 					@Override
@@ -66,7 +66,7 @@ public class GlobalFooterPanel extends ModelPanel<User> {
 			
 			@Override
 			public void onClick() {
-				setResponsePage(new RedirectPage("/contacto"));
+				setResponsePage(new RedirectPage(io.demo.web.page.BasePage.ctxUrl("/contacto")));
 			}
 
 			@Override

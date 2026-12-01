@@ -36,11 +36,14 @@ import io.demo.Logger;
 import io.demo.email.EmailTemplateService;
 import io.demo.model.User;
 import io.demo.model.db.service.UserDBService;
+import io.demo.model.dev.FalloDevService;
 import io.demo.model.db.service.PersistentTokenDBService;
 import io.demo.model.db.service.QueryDBService;
 import io.demo.model.db.service.QueryFeedbackDBService;
 import io.demo.model.db.service.StatDBService;
 import io.demo.service.DateTimeService;
+import io.demo.service.JudicialObjectService;
+import io.demo.service.KbeeService;
 import io.demo.service.LegalSearchService;
 import io.demo.service.QueryHistoryService;
 import io.demo.service.QueryLogService;
@@ -117,36 +120,6 @@ public abstract class BasePage extends WebPage {
 
 	public abstract boolean canAccess(Optional<User> user);
 
-	/**
-	 * Redirects to the sign-in page when there is no authenticated session user,
-	 * preserving the originally requested page (Wicket intercept mechanism, so
-	 * {@code continueToOriginalDestination()} in the LoginPage returns here after a
-	 * successful sign-in). If the user is authenticated but the page's
-	 * {@link #canAccess(Optional)} returns {@code false}, access is denied.
-	 */
-	protected void checkAccess() {
-
-		
-		if (this instanceof LoginPage) {
-			return;
-		}
-		
-		if (this instanceof ForgotPasswordPage) {
-			return;
-		}
-		
-		Optional<User> ouser = getSessionUser();
-
-		if (ouser.isEmpty()) {
-			logger.debug("No session user -> redirecting to sign in page. Requested page -> " + getClass().getSimpleName());
-			throw new org.apache.wicket.RestartResponseAtInterceptPageException(io.demo.web.security.LoginPage.class);
-		}
-
-		if (!canAccess(ouser)) {
-			logger.warn("Access denied -> u." + ouser.get().getUsername() + " page." + getClass().getSimpleName());
-			throw new org.apache.wicket.authorization.UnauthorizedInstantiationException(getClass());
-		}
-	}
 
 	@Override
 	public void onDetach() {
@@ -254,6 +227,25 @@ public abstract class BasePage extends WebPage {
 		}
 	}
 
+
+	protected boolean isAdmin(Optional<User> model) {
+
+		if (model.isEmpty())
+			return false;
+		
+		return getUserDBService().isAdmin(model.get());
+	}
+
+	
+	protected boolean isRoot(Optional<User> model) {
+
+		if (model.isEmpty())
+			return false;
+		
+		return getUserDBService().isRoot(model.get());
+	}
+	
+	
 	@Override
 	public void onInitialize() {
 		super.onInitialize();
@@ -379,6 +371,141 @@ public abstract class BasePage extends WebPage {
 
 		if (getCssResource() != null)
 			response.render(CssHeaderItem.forReference(getCssResource()));
+
+		renderAnalytics(response);
+	}
+
+	
+
+	/**
+	 * Redirects to the sign-in page when there is no authenticated session user,
+	 * preserving the originally requested page (Wicket intercept mechanism, so
+	 * {@code continueToOriginalDestination()} in the LoginPage returns here after a
+	 * successful sign-in). If the user is authenticated but the page's
+	 * {@link #canAccess(Optional)} returns {@code false}, access is denied.
+	 */
+	protected void checkAccess() {
+
+		
+		if (this instanceof LoginPage) {
+			return;
+		}
+		
+		if (this instanceof ForgotPasswordPage) {
+			return;
+		}
+
+		// public page reached from the reset link sent by email (no session yet)
+		if (this instanceof io.demo.web.security.PasswordResetPage) {
+			return;
+		}
+		
+		Optional<User> ouser = getSessionUser();
+
+		if (ouser.isEmpty()) {
+			logger.debug("No session user -> redirecting to sign in page. Requested page -> " + getClass().getSimpleName());
+			throw new org.apache.wicket.RestartResponseAtInterceptPageException(io.demo.web.security.LoginPage.class);
+		}
+
+		if (!canAccess(ouser)) {
+			logger.warn("Access denied -> u." + ouser.get().getUsername() + " page." + getClass().getSimpleName());
+			throw new org.apache.wicket.authorization.UnauthorizedInstantiationException(getClass());
+		}
+	}
+	
+	
+	
+	/**
+	 * Renders the Analytics snippet (default) or, if there is none, the Matomo
+	 * snippet configured in the {@link io.demo.model.ServerConfiguration}.
+	 */
+	protected void renderAnalytics(IHeaderResponse response) {
+		try {
+			io.demo.model.ServerConfiguration c = getServerConfiguration();
+
+			if (c.getAnalytics() != null && !c.getAnalytics().isBlank()) {
+				response.render(org.apache.wicket.markup.head.StringHeaderItem.forString(c.getAnalytics() + "\n"));
+				return;
+			}
+
+			if (c.getMatomo() == null || c.getMatomo().isBlank())
+				return;
+
+			// Matomo: the page view is pushed here (after userId and custom url),
+			// so the one in the stored snippet is removed.
+			String snippet = c.getMatomo().replaceAll("_paq\\.push\\(\\s*\\[\\s*['\"]trackPageView['\"]\\s*\\]\\s*\\)\\s*;?", "");
+
+			StringBuilder sb = new StringBuilder();
+			sb.append(snippet).append("\n<script>\nvar _paq = window._paq = window._paq || [];\n");
+
+			Optional<User> ouser = getSessionUser();
+			if (ouser.isPresent() && ouser.get().getName() != null)
+				sb.append("_paq.push(['setUserId', '").append(js(ouser.get().getName())).append("']);\n");
+			else
+				sb.append("_paq.push(['resetUserId']);\n");
+
+			// URL without query string (no Wicket page version ?1, ?2... nor parameters)
+			String url = getCleanUrl();
+			if (url != null)
+				sb.append("_paq.push(['setCustomUrl', '").append(js(url)).append("']);\n");
+
+			sb.append("_paq.push(['trackPageView']);\n</script>\n");
+
+			response.render(org.apache.wicket.markup.head.StringHeaderItem.forString(sb.toString()));
+
+		} catch (Exception e) {
+			logger.error(e);
+		}
+	}
+
+	protected io.demo.model.ServerConfiguration getServerConfiguration() {
+		return ((io.demo.model.db.service.ServerConfigurationDBService) ServiceLocator.getInstance()
+				.getBean(io.demo.model.db.service.ServerConfigurationDBService.class)).getCachedConfiguration();
+	}
+
+	/** True if the Matomo snippet is the one in use (Analytics takes precedence). */
+	protected boolean isMatomoActive() {
+		try {
+			io.demo.model.ServerConfiguration c = getServerConfiguration();
+			boolean analytics = c.getAnalytics() != null && !c.getAnalytics().isBlank();
+			boolean matomo = c.getMatomo() != null && !c.getMatomo().isBlank();
+			return !analytics && matomo;
+		} catch (Exception e) {
+			logger.error(e);
+			return false;
+		}
+	}
+
+	/** Request URL without query string. */
+	private String getCleanUrl() {
+		Object req = getRequest().getContainerRequest();
+		if (req instanceof jakarta.servlet.http.HttpServletRequest)
+			return ((jakarta.servlet.http.HttpServletRequest) req).getRequestURL().toString();
+		return null;
+	}
+
+	/** Escapes a value to be placed inside a single-quoted JavaScript string. */
+	protected static String js(String s) {
+		if (s == null)
+			return "";
+		return s.replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"").replace("\r", "\\r")
+				.replace("\n", "\\n").replace("</", "<\\/");
+	}
+
+	/** Returns the JS that tracks a site search in Matomo, or null if Matomo is not active. */
+	protected String getTrackSiteSearchScript(String keyword, String category, int count) {
+		if (!isMatomoActive() || keyword == null || keyword.isBlank())
+			return null;
+		return "window._paq = window._paq || []; _paq.push(['trackSiteSearch', '" + js(keyword) + "', "
+				+ (category != null && !category.isBlank() ? "'" + js(category) + "'" : "false") + ", " + count + "]);";
+	}
+
+	/** Tracks a site search from an Ajax request (Matomo only). */
+	protected void trackSiteSearch(org.apache.wicket.ajax.AjaxRequestTarget target, String keyword, String category,
+			int count) {
+		String script = getTrackSiteSearchScript(keyword, category, count);
+		if (script != null)
+			target.appendJavaScript(script);
 	}
 
 	public TesauroService getVoiceDBService() {
@@ -389,9 +516,15 @@ public abstract class BasePage extends WebPage {
 		return (LegalSearchService) ServiceLocator.getInstance().getBean(LegalSearchService.class);
 	}
 
+	public KbeeService getKbeeService() {
+		return (KbeeService) ServiceLocator.getInstance().getBean(KbeeService.class);
+	}
+	
+	
 	public QueryHistoryService getQueryHistoryService() {
 		return (QueryHistoryService) ServiceLocator.getInstance().getBean(QueryHistoryService.class);
 	}
+	
 
 	public UserSettingsService getUserSettingsService() {
 		return (UserSettingsService) ServiceLocator.getInstance().getBean(UserSettingsService.class);
@@ -434,6 +567,19 @@ public abstract class BasePage extends WebPage {
 		return (UserDBService) ServiceLocator.getInstance().getBean(UserDBService.class);
 	}
 
+	public FalloDevService getFalloDevService() {
+		return (FalloDevService) ServiceLocator.getInstance().getBean(FalloDevService.class);
+	}
+
+	public JudicialObjectService getJudicialObjectService() {
+		return (JudicialObjectService) ServiceLocator.getInstance().getBean(JudicialObjectService.class);
+	}
+
+	
+	 
+
+	
+	
 	public Optional<IModel<User>> getOptionalSessionUserModel() {
 
 		if (this.getSessionUser().isPresent())
@@ -488,7 +634,7 @@ public abstract class BasePage extends WebPage {
 				session.bind();
 
 			String userAgent = ((WebRequest) getRequest()).getHeader("User-Agent");
-			getStatDBService().logSignin(user, session.getId(), userAgent);
+			((io.demo.service.LogVisitService) ServiceLocator.getInstance().getBean(io.demo.service.LogVisitService.class)).logSignin(user.getId(), session.getId(), userAgent);
 
 			session.setMetaData(SIGNIN_LOGGED, Boolean.TRUE);
 
@@ -587,10 +733,19 @@ public abstract class BasePage extends WebPage {
 		List<MenuEntry> entries = new ArrayList<>();
 		entries.add(MenuEntry.link("Home", "/home", true));
 		entries.add(MenuEntry.link("Tesauro", "/tesauro", false));
+		entries.add(MenuEntry.link("Busqueda", "/search", false));
 		entries.add(MenuEntry.link("Comunidad", "/comunidad", false));
 		entries.add(MenuEntry.link("Usuarios", "/users", false));
 		entries.add(MenuEntry.link("Preferencias", "/usersettings", false));
 		return entries;
+	}
+
+	/**
+	 * Prefixes a root-relative URL ("/home") with the servlet context path (e.g.
+	 * "/jurisprudencia"). Other URLs are returned unchanged.
+	 */
+	public static String ctxUrl(String url) {
+		return io.wktui.util.UrlUtil.resolve(url);
 	}
 
 	public String getServerUrl() {
@@ -598,7 +753,10 @@ public abstract class BasePage extends WebPage {
 		String host = ((WebRequest) RequestCycle.get().getRequest()).getUrl().getHost();
 		Integer iport = ((WebRequest) RequestCycle.get().getRequest()).getUrl().getPort();
 		String port = (iport.equals(80) || iport.equals(443) ? "" : (":" + iport.toString()));
-		return protocol + "://" + host + port;
+		String ctx = RequestCycle.get().getRequest().getContextPath();
+		if (ctx == null || ctx.equals("/"))
+			ctx = "";
+		return protocol + "://" + host + port + ctx;
 	}
 
 	@SuppressWarnings("unchecked")

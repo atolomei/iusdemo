@@ -38,7 +38,11 @@ public class UserEditor extends ObjectEditor<User> {
 	private TextField<String> lastNameField;
 	private TextField<String> usernameField;
 	private TextField<String> emailField;
+	
 	private TextField<String> phoneField;
+	private TextField<String> puestoField;
+	
+	
 	private ChoiceField<Role> roleField;
 
 	public UserEditor(String id, IModel<User> model) {
@@ -76,6 +80,7 @@ public class UserEditor extends ObjectEditor<User> {
 		add(form);
 		setForm(form);
 
+		this.puestoField = new TextField<String>("puesto", new PropertyModel<String>(getModel(), "puesto"), getLabel("puesto"));
 		this.firstNameField = new TextField<String>("firstName", new PropertyModel<String>(getModel(), "firstName"), getLabel("firstName"));
 		this.lastNameField = new TextField<String>("lastName", new PropertyModel<String>(getModel(), "lasttName"), getLabel("lastName"));
 		this.usernameField = new TextField<String>("username", new PropertyModel<String>(getModel(), "name"), getLabel("username"));
@@ -99,6 +104,12 @@ public class UserEditor extends ObjectEditor<User> {
 		if (getModel().getObject().getName() != null && getModel().getObject().getName().equals("root"))
 			this.usernameField.setReadOnly(true);
 
+		if (!(isRoot() || isAdmin())) {
+				this.roleField.setEnabled(false);
+				this.usernameField.setEnabled(false);
+		}
+		
+		form.add(puestoField);
 		form.add(firstNameField);
 		form.add(lastNameField);
 		form.add(usernameField);

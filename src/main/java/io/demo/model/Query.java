@@ -94,6 +94,7 @@ public class Query extends DemoDBObject {
 		return str.toString();
 	}
 
+	
 
 	public String getInfo() {
 
@@ -108,4 +109,10 @@ public class Query extends DemoDBObject {
 		return str.toString();
 	}
 
+	
+	public static String getIcon() {
+		return Icons.Query;
+	}
+	
+	
 }

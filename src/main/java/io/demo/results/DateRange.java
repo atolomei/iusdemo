@@ -10,18 +10,25 @@ import java.time.ZoneId;
  */
 public enum DateRange {
 
-	ALL("Todos"),
-	LAST_3_MONTHS("Últimos 3 meses"),
-	LAST_YEAR("Último año"),
-	LAST_2_YEARS("Últimos 2 años"),
-	LAST_5_YEARS("Últimos 5 años"),
-	LAST_10_YEARS("Últimos 10 años"),
-	LAST_20_YEARS("Últimos 20 años");
+	ALL("all", "Todos"),
+	LAST_3_MONTHS("3m", "Últimos 3 meses"),
+	LAST_YEAR("1y", "Último año"),
+	LAST_2_YEARS("2y", "Últimos 2 años"),
+	LAST_5_YEARS("5y", "Últimos 5 años"),
+	LAST_10_YEARS("10y","Últimos 10 años"),
+	LAST_20_YEARS("20y", "Últimos 20 años");
 
+	private String key;
 	private final String label;
 
-	DateRange(String label) {
+	DateRange(String key, String label) {
 		this.label = label;
+		this.key = key;
+		
+	}
+	
+	public String getKey() {
+		return key;
 	}
 
 	public String getLabel() {
@@ -30,7 +37,7 @@ public enum DateRange {
 
 	/** default selection for the selector */
 	public static DateRange getDefault() {
-		return LAST_5_YEARS;
+		return LAST_10_YEARS;
 	}
 
 	/** Returns the DateRange with the given ordinal, or the default if out of range. */
@@ -55,6 +62,58 @@ public enum DateRange {
 		case ALL:
 		default:
 			return null;
+		}
+	}
+
+	/**
+	 * Estimates the range from the {@code fromDate} (ISO-8601 instant) used by a
+	 * query executed at {@code reference} (null -> now). Missing or invalid
+	 * fromDate -> {@link #ALL}.
+	 */
+	public static DateRange estimate(String fromDate, OffsetDateTime reference) {
+		if (fromDate == null || fromDate.isBlank())
+			return ALL;
+		try {
+			ZoneId zone = ZoneId.systemDefault();
+			LocalDate from = OffsetDateTime.parse(fromDate).atZoneSameInstant(zone).toLocalDate();
+			LocalDate ref = (reference != null ? reference.atZoneSameInstant(zone) : java.time.ZonedDateTime.now(zone)).toLocalDate();
+			// tolerance of a few days, the fromDate is computed at search time
+			DateRange best = ALL;
+			long bestDiff = Long.MAX_VALUE;
+			for (DateRange r : values()) {
+				if (r == ALL)
+					continue;
+				LocalDate expected = r.getFromDate(ref);
+				long diff = Math.abs(java.time.temporal.ChronoUnit.DAYS.between(expected, from));
+				if (diff < bestDiff) {
+					bestDiff = diff;
+					best = r;
+				}
+			}
+			return best;
+		} catch (Exception e) {
+			return ALL;
+		}
+	}
+	
+	public static DateRange fromKey(String key) {
+		if (key != null)
+			for (DateRange r : values())
+				if (r.key.equalsIgnoreCase(key))
+					return r;
+		return getDefault();
+	}
+	
+
+	private LocalDate getFromDate(LocalDate today) {
+		switch (this) {
+		case LAST_3_MONTHS:	return today.minusMonths(3);
+		case LAST_YEAR:		return today.minusYears(1);
+		case LAST_2_YEARS:	return today.minusYears(2);
+		case LAST_5_YEARS:	return today.minusYears(5);
+		case LAST_10_YEARS:	return today.minusYears(10);
+		case LAST_20_YEARS:	return today.minusYears(20);
+		default:			return today;
 		}
 	}
 

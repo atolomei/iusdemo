@@ -77,8 +77,6 @@ public class ForgotPasswordPage extends BasePage {
 	@SpringBean
 	private EmailTemplateService emailTemplateService;
 
-	 
-
 	public ForgotPasswordPage(PageParameters parameters) {
 		super(parameters);
 		if (getPageParameters() != null && getPageParameters().get("username") != null)
@@ -95,7 +93,10 @@ public class ForgotPasswordPage extends BasePage {
 	public void onInitialize() {
 		super.onInitialize();
 
-		add(new Image("miniLogo", new PackageResourceReference(App.class, "pjsf.png")));
+		org.apache.wicket.markup.html.link.BookmarkablePageLink<Void> signinLink1 = new org.apache.wicket.markup.html.link.BookmarkablePageLink<Void>("signinLink1", LoginPage.class);
+		signinLink1.add(new Image("miniLogo", new PackageResourceReference(App.class, "pjsf.png")));
+		add(signinLink1);
+		add(new org.apache.wicket.markup.html.link.BookmarkablePageLink<Void>("signinLink2", LoginPage.class));
 
 		add(new InvisiblePanel("alert"));
 
@@ -143,7 +144,11 @@ public class ForgotPasswordPage extends BasePage {
 
 						String tokenValue = nextSecureToken();
 
-						PersistentToken token = getPersistentTokenDBService().create(u.getId().toString(), User.class.getSimpleName(), tokenValue, OffsetDateTime.now().plusDays(1));
+						PersistentToken token = getPersistentTokenDBService().create(
+								u.getId().toString(), 
+								User.class.getSimpleName(), 
+								tokenValue, 
+								OffsetDateTime.now().plusDays(1));
 
 						Long tid = null;
 
@@ -151,10 +156,20 @@ public class ForgotPasswordPage extends BasePage {
 							tid = token.getId();
 
 							String subject = ForgotPasswordPage.this.getLabel("password-reset-subject").getObject();
-							String url = getServerUrl() + "/password-reset/" + u.getId().toString() + "-" + tokenValue + "-" + getLocale().getLanguage();
+							String url = getServerUrl() + "/password-reset/" + u.getId().toString() + "/" + tokenValue + "/" + getLocale().getLanguage();
 
-							String text = getEmailTemplateService().render(EmailTemplateService.PASSWORD_RESET, Map.of("application", "Antecedentes Jurídicos", "personName", personName, "resetLink", url));
+							
+							String name=getServerConfiguration().getAppName();
+							String lang=u.getLocale().getLanguage();
+							
+							
+							String text = getEmailTemplateService().render(
+									EmailTemplateService.PASSWORD_RESET, 
+									lang,
+									Map.of("application", name, "personName", personName, "resetLink", url)
+									);
 
+							logger.debug(url);
 							logger.debug("Sending email to -> " + email);
 
 							String sendEmail = getEmailService().sendHTML(email, subject, text);
@@ -209,15 +224,19 @@ public class ForgotPasswordPage extends BasePage {
 		RANDOM.nextBytes(bytes);
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 	}
-
+/**
 	public String getServerUrl() {
 		String protocol = ((WebRequest) RequestCycle.get().getRequest()).getUrl().getProtocol();
 		String host = ((WebRequest) RequestCycle.get().getRequest()).getUrl().getHost();
 		Integer iport = ((WebRequest) RequestCycle.get().getRequest()).getUrl().getPort();
 		String port = (iport == null || iport.equals(80) || iport.equals(443)) ? "" : (":" + iport.toString());
-		return protocol + "://" + host + port;
+		String ctx = RequestCycle.get().getRequest().getContextPath();
+		if (ctx == null || ctx.equals("/"))
+			ctx = "";
+		return protocol + "://" + host + port + ctx;
 	}
-
+**/
+	
 	private Form<User> getForm() {
 		return form;
 	}
@@ -251,7 +270,7 @@ public class ForgotPasswordPage extends BasePage {
 	@Override
 	protected void addListeners() {
 		// TODO Auto-generated method stub
-		
+
 	}
 
 	@Override

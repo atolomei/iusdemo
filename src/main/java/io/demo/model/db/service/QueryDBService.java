@@ -200,6 +200,19 @@ public class QueryDBService extends DBService<Query, Long> {
 		return list.isEmpty() ? null : list.get(0);
 	}
 
+	/** Returns the most recent {@link Query} with the given server id. */
+	@Transactional
+	public Optional<Query> findByServerId(String serverId) {
+		if (serverId == null)
+			return Optional.empty();
+		CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
+		CriteriaQuery<Query> cq = cb.createQuery(Query.class);
+		Root<Query> root = cq.from(Query.class);
+		cq.select(root).where(cb.equal(root.get("serverId"), serverId));
+		cq.orderBy(cb.desc(root.get("created")));
+		return getEntityManager().createQuery(cq).setMaxResults(1).getResultList().stream().findFirst();
+	}
+
 	@Override
 	public String toJSON() {
 		return null;

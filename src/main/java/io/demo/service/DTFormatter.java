@@ -8,7 +8,10 @@ public enum DTFormatter {
 	  Full (0, 							"EEE MMM dd HH:mm:ss z uuuu"),
 	  Month_Day_Year_hh_mm_ss_zzz(1, 	"MMM d yyyy HH:mm:ss zz"),
 	  Month_Day_Year_hh_mm(2, 			"MMM d yyyy h:mm a", "d MMM yyyy h:mm a"),
+	  
 	  day_of_year(3, 					"MMM d yyyy", "d MMM yyyy"),
+	  day_of_year_standard(12, 			"MM/dd/yyyy", "dd/MM/yyyy"),
+	  
 	  Month_Day_hr_min(4, ""),
 	  Dateformat_short_this_year(5,""),
 	  Hour_of_today_format(6,""),

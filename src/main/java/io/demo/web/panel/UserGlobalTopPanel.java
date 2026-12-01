@@ -37,9 +37,12 @@ public class UserGlobalTopPanel extends ModelPanel<User> {
 		flowers.add(new PackageResourceReference(App.class, "flower3.jpeg"));
 		flowers.add(new PackageResourceReference(App.class, "flower4.jpeg"));
 		flowers.add(new PackageResourceReference(App.class, "flower5.jpeg"));
-		 
+		flowers.add(new PackageResourceReference(App.class, "dahlia-3614731__340.jpg"));
+		flowers.add(new PackageResourceReference(App.class, "bloom-1838904__340.jpg"));
+		flowers.add(new PackageResourceReference(App.class, "blossom-1260759__340.jpg"));
+		flowers.add(new PackageResourceReference(App.class, "cherry-blossom-1260653__340.jpg"));
+		flowers.add(new PackageResourceReference(App.class, "flowers-10201__340.jpg"));
 	}
-	
 	
 	
 	public UserGlobalTopPanel(String id, IModel<User> model) {
@@ -65,8 +68,10 @@ public class UserGlobalTopPanel extends ModelPanel<User> {
 			String title = getModel().getObject().getDisplayname();
 			
 			menu.setTitle(Model.of(title));
-		
-			if (title!=null &&title.equals(getModel().getObject().getName()))
+			
+			if (getModel().getObject().getPuesto()!=null && !getModel().getObject().getPuesto().isBlank())
+				menu.setSubtitle(Model.of(getModel().getObject().getPuesto()));
+			else if (title!=null &&title.equals(getModel().getObject().getName()))
 				menu.setSubtitle(Model.of(""));
 			else
 				menu.setSubtitle(Model.of(getModel().getObject().getName()));
@@ -134,7 +139,7 @@ public class UserGlobalTopPanel extends ModelPanel<User> {
 
 					@Override
 					public void onClick() {
-						setResponsePage(new RedirectPage("/usersettings"));
+						setResponsePage(new RedirectPage(io.demo.web.page.BasePage.ctxUrl("/usersettings")));
 					}
 
 					@Override
@@ -167,7 +172,7 @@ public class UserGlobalTopPanel extends ModelPanel<User> {
 
 					@Override
 					public void onClick() {
-						setResponsePage(new RedirectPage("/logout"));
+						setResponsePage(new RedirectPage(io.demo.web.page.BasePage.ctxUrl("/logout")));
 					}
 
 					@Override

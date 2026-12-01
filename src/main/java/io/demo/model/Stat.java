@@ -124,8 +124,36 @@ public class Stat extends JsonObject implements Identifiable {
 	@JsonIgnore
 	private User user;
 
-	public static final String ACTION_SIGNIN = "SIGNIN";
+	@Column(name = "documentId")
+	private String documentId;
+	
+	
+	/** id of the query (query table) for {@link #ACTION_QUERY} stats; no foreign key */
+	@Column(name = "queryid")
+	private Long queryId;
 
+	public Long getQueryId() {
+		return queryId;
+	}
+
+	public void setQueryId(Long queryId) {
+		this.queryId = queryId;
+	}
+
+	public static final String ACTION_QUERY = "QUERY";
+	public static final String ACTION_SIGNIN = "SIGNIN";
+	public static final String ACTION_VIEW_DOCUMENT= "VIEW_DOC";
+	/** the user opened the "Por qué es relevante" panel of a document */
+	public static final String ACTION_RELEVANT = "RELEVANT";
+	public static final String DOCUMENT= "DOC";
+
+	
+	
+	public static String getIcon() {
+		return Icons.Stat;
+	}
+	
+	
 	public String getAction() {
 		return action;
 	}
@@ -266,6 +294,16 @@ public class Stat extends JsonObject implements Identifiable {
 	public String getTitle() {
 		// TODO Auto-generated method stub
 		return null;
+	}
+
+
+	public String getDocumentId() {
+		return documentId;
+	}
+
+
+	public void setDocumentId(String documentId) {
+		this.documentId = documentId;
 	}
 
 }

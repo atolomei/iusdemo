@@ -121,6 +121,67 @@ public class Settings {
 	@Value("${kbee.rag.password:kbeerag}")
 	protected String ragPassword;
 
+	/**
+	 * When {@code true} the session user name is sent to the RAG server as
+	 * {@code userId} (search requests) and used to filter the audit searches.
+	 * Keep {@code false} for servers that do not support the userId parameter yet
+	 * (e.g. https://search.kbee.io): the shared {@code kbee.rag.user} is used.
+	 */
+	@Value("${kbee.rag.userid.enabled:false}")
+	protected String ragUserIdEnabledStr;
+
+	/** KBEE API (documents server) ------------------------------------------ */
+
+	@Value("${kbee.api.url:https://lex.kbee.io/api}")
+	protected String kbeeApiUrl;
+
+	/** must have the form user@domain (the domain is taken from the user) */
+	@Value("${kbee.api.user:root@pjsf}")
+	protected String kbeeApiUser;
+
+	@Value("${kbee.api.password:1Aqqqqqq}")
+	protected String kbeeApiPassword;
+
+	@Value("${kbee.api.application:pjsf}")
+	protected String kbeeApiApplication;
+
+	public String getKbeeApiUrl() {
+		return kbeeApiUrl;
+	}
+
+	public String getKbeeApiUser() {
+		return kbeeApiUser;
+	}
+
+	public String getKbeeApiPassword() {
+		return kbeeApiPassword;
+	}
+
+	public String getKbeeApiApplication() {
+		return kbeeApiApplication;
+	}
+
+	/** RECENT QUERIES CACHE -------------------------------------------------- */
+
+	@Value("${recentqueries.enabled:true}")
+	protected String recentQueriesEnabledStr;
+
+	/** Minutes between polls of the RAG server. */
+	@Value("${recentqueries.poll.minutes:5}")
+	protected long recentQueriesPollMinutes;
+
+	/** Number of recent queries requested to the server per snapshot (max 100). */
+	@Value("${recentqueries.fetch.size:50}")
+	protected int recentQueriesFetchSize;
+
+	/** Minutes after which a user snapshot not requested is evicted. */
+	@Value("${recentqueries.user.ttl.minutes:30}")
+	protected long recentQueriesUserTtlMinutes;
+
+	/** Maximum number of snapshots (users) kept in memory. */
+	@Value("${recentqueries.max.users:500}")
+	protected int recentQueriesMaxUsers;
+
 	/** CACHE DIRECTORIES ---------------------------------------------------- */
 
 	/** Directory where the query cache is persisted. */
@@ -230,6 +291,11 @@ public class Settings {
 	@Value("${email.support:}")
 	protected String emailSupport;
 
+	
+	@Value("${detail.source.external:false}")
+	protected String externalSourceStr;
+	
+	
 
 	public String getRagLlm() {
 		return llm;
@@ -363,6 +429,30 @@ public class Settings {
 		return ragPassword;
 	}
 
+	public boolean isRagUserIdEnabled() {
+		return ragUserIdEnabledStr != null && ragUserIdEnabledStr.equalsIgnoreCase("true");
+	}
+
+	public boolean isRecentQueriesEnabled() {
+		return recentQueriesEnabledStr != null && recentQueriesEnabledStr.equalsIgnoreCase("true");
+	}
+
+	public long getRecentQueriesPollMinutes() {
+		return recentQueriesPollMinutes;
+	}
+
+	public int getRecentQueriesFetchSize() {
+		return recentQueriesFetchSize;
+	}
+
+	public long getRecentQueriesUserTtlMinutes() {
+		return recentQueriesUserTtlMinutes;
+	}
+
+	public int getRecentQueriesMaxUsers() {
+		return recentQueriesMaxUsers;
+	}
+
 	public String getDatabaseUrl() {
 		return databaseUrl;
 	}
@@ -488,6 +578,14 @@ public class Settings {
 
 	public String getDefaultPassword() {
 		return defaultpassword;
+	}
+
+	public void setExternalSource(boolean b) {
+		this.externalSourceStr = b?"true":"false";
+	}
+	
+	public boolean isUseExternalDetailSource() {
+		return externalSourceStr != null && externalSourceStr.equalsIgnoreCase("true");
 	}
 
 }
