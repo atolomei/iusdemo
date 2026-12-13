@@ -13,7 +13,6 @@ import io.demo.web.page.BasePage;
 import io.demo.web.page.DemoBasePage;
 import io.demo.web.panel.GlobalTopPanel;
 import io.demo.web.panel.SimpleHeaderPanel;
-import io.demo.web.reports.ReportQueriesPage;
 import io.wktui.error.ErrorPanel;
 import io.wktui.nav.breadcrumb.BreadCrumb;
 

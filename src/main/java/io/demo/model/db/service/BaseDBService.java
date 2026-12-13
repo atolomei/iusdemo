@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import io.demo.model.DemoObjectMapper;
 import io.demo.service.BaseService;
+import io.demo.service.ServiceLocator;
 import io.demo.service.Settings;
 import io.demo.service.SystemService;
 import tools.jackson.databind.ObjectMapper;
@@ -35,7 +36,6 @@ public abstract class BaseDBService<T, I> extends BaseService implements SystemS
 
 	@JsonIgnore
 	static final private ObjectMapper mapper = new DemoObjectMapper();
- 
 
 	@JsonIgnore
 	@Autowired
@@ -148,6 +148,14 @@ public abstract class BaseDBService<T, I> extends BaseService implements SystemS
 	protected String nameKey(String name) {
 		return name.toLowerCase().replaceAll("[^a-z0-9]+", "-") // Replace non-ASCII alphanumerics with hyphen
 				.replaceAll("(^-+|-+$)", ""); // Trim leading/trailing hyphens
+	}
+
+	public ServerConfigurationDBService getServerConfigurationDBService() {
+		return (ServerConfigurationDBService) ServiceLocator.getInstance().getBean(ServerConfigurationDBService.class);
+	}
+
+	public Settings getSettingsService() {
+		return (Settings) ServiceLocator.getInstance().getBean(Settings.class);
 	}
 
 }

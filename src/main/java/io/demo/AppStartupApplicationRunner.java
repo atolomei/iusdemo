@@ -102,6 +102,18 @@ public class AppStartupApplicationRunner implements ApplicationRunner {
 		startupLogger.info("App name -> " + settings.getAppName());
 		startupLogger.info("Port -> " + settings.getPort());
 
+		/**
+		 * 
+		 * RAG URL
+		 * 
+		 * 
+		 * 
+		 * 
+		 */
+		startupLogger.info("Semantic search url -> " + settings.getRagServerUrl());
+		startupLogger.info("Semantic search port -> " + settings.getRagServerPort());
+		startupLogger.info("Discussion groups -> " + settings.isDiscussionGroupsEnabled());
+
 		startupLogger.info(Constant.SEPARATOR);
 
 		setupRootUser();

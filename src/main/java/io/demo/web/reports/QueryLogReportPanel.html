@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:panel>
+		<div style="float: left; width: 100%; padding: 0;">
+
+			<!-- Date Range Selector -->
+			<div class="row">
+				<div class="mt-1 mb-2 col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+					<select wicket:id="queriesRangeSelector" class="form-select" style="font-size: 0.95em;"></select>
+				</div>
+			</div>
+
+			<!-- Query list (refreshed via AJAX) -->
+			<div wicket:id="queriesContainer">
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+						<div style="float: left; width: 100%;" wicket:id="queryList"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</wicket:panel>
+</body>
+</html>

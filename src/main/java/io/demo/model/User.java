@@ -93,6 +93,30 @@ public class User extends DemoDBObject {
 	@Column(name = "internal")
 	private boolean internal;
 
+	/*
+	 * Hooks for the future mapping to KBEE Server users (nullable: local users).
+	 * Filled by a sync job. Local references always use users.id, never kbeeId.
+	 */
+
+	/** id of the user in the KBEE Server; null while the user is local only */
+	@JsonProperty("kbeeId")
+	@Column(name = "kbeeid", length = 255)
+	private String kbeeId;
+
+	/** LOCAL | KBEE (origin of the master data of this user) */
+	@JsonProperty("kbeeSource")
+	@Column(name = "kbeesource", length = 16)
+	private String kbeeSource;
+
+	@JsonProperty("kbeeSyncedAt")
+	@Column(name = "kbeesyncedat")
+	private OffsetDateTime kbeeSyncedAt;
+
+	/** snapshot of the KBEE roles (comma separated), refreshed by the sync job */
+	@JsonProperty("kbeeRoles")
+	@Column(name = "kbeeroles", length = 1024)
+	private String kbeeRoles;
+
 	public Locale getLocale() {
 		if (this.locale==null)
 			return null;

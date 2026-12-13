@@ -11,7 +11,7 @@ import org.apache.wicket.request.resource.PackageResourceReference;
 import io.demo.App;
 import io.demo.model.User;
 import io.demo.web.user.UserPage;
-import io.demo.web.user.UserPasswordPage;
+
 import io.wktui.nav.menu.LinkMenuItem;
 import io.wktui.nav.menu.MenuItemPanel;
 import io.wktui.nav.menu.NavDropDownMenu;
@@ -117,7 +117,7 @@ public class UserGlobalTopPanel extends ModelPanel<User> {
 
 					@Override
 					public void onClick() {
-						setResponsePage(new UserPasswordPage( UserGlobalTopPanel.this.getModel()) );
+						setResponsePage(new UserPage(UserGlobalTopPanel.this.getModel(), true, UserPage.TAB_PASSWORD));
 					}
 
 					@Override

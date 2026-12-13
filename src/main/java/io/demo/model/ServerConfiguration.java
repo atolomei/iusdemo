@@ -36,7 +36,12 @@ public class ServerConfiguration extends DemoDBObject {
 
 	@Column(name = "reasoningEffortDefault", length = 32)
 	private String reasoningEffortDefault = "medium";
+	
+	
+	@Column(name = "defaultPassword", length = 256)
+	private String defaultPassword;
 
+	
 	@Column(name = "dateRangeDefault", length = 32)
 	private String dateRangeDefault = "10y";
 

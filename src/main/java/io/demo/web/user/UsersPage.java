@@ -248,6 +248,8 @@ public class UsersPage extends DemoBasePage {
 			}
 		});
 
+		
+		/**
 		// Enviar correo de Bienvenida (not implemented yet)
 		menu.addItem(new io.wktui.nav.menu.MenuItemFactory<User>() {
 			private static final long serialVersionUID = 1L;
@@ -271,6 +273,8 @@ public class UsersPage extends DemoBasePage {
 			}
 		});
 
+**/
+		
 		// Ingresar como este usuario -> only the root user can impersonate
 		menu.addItem(new io.wktui.nav.menu.MenuItemFactory<User>() {
 			private static final long serialVersionUID = 1L;

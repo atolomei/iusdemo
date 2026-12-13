@@ -295,6 +295,9 @@ public class Settings {
 	@Value("${detail.source.external:false}")
 	protected String externalSourceStr;
 	
+	@Value("${discussionGroupsStr:true}")
+	protected String discussionGroupsStr;
+	
 	
 
 	public String getRagLlm() {
@@ -586,6 +589,10 @@ public class Settings {
 	
 	public boolean isUseExternalDetailSource() {
 		return externalSourceStr != null && externalSourceStr.equalsIgnoreCase("true");
+	}
+
+	public boolean isDiscussionGroupsEnabled() {
+		return discussionGroupsStr != null && discussionGroupsStr.equalsIgnoreCase("true");
 	}
 
 }

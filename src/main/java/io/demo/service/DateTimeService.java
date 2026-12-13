@@ -97,7 +97,8 @@ public class DateTimeService extends BaseService {
 
 	public final static int Dow_Month_Day_year = 18;
 
-	static DateTimeFormatter formatter_eng[] = { DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z uuuu", Locale.ENGLISH), // 0 for Time
+	static DateTimeFormatter formatter_eng[] = { 
+			DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z uuuu", Locale.ENGLISH), // 0 for Time
 			DateTimeFormatter.ofPattern("MMM d yyyy HH:mm:ss zz", Locale.ENGLISH), DateTimeFormatter.ofPattern("MMM d yyyy h:mm a", Locale.ENGLISH), // Default agrega am pm aparte.
 			DateTimeFormatter.ofPattern("MMM d yyyy", Locale.ENGLISH), // month day year 3
 			DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.ENGLISH), DateTimeFormatter.ofPattern("MMM d, h:mm", Locale.ENGLISH), DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH),
@@ -362,9 +363,9 @@ public class DateTimeService extends BaseService {
 			else {
 				if (mode == DATE_COLlOQUIAL_AGO) {
 					String strzago = (css_ago != null ? "<span class=\"" + css_ago + "\">" : "") + " (" + xago + ")" + (css_ago != null ? " </span>" : "");
-					label = hour_of_today_format.format(date) + am_pm_format.format(date).toLowerCase() + strzago;
+					label = hour_of_today_format.format(date)   +   strzago;
 				} else {
-					label = hour_of_today_format.format(date) + am_pm_format.format(date).toLowerCase();
+					label = hour_of_today_format.format(date)  ;  
 				}
 			}
 		}
@@ -381,10 +382,10 @@ public class DateTimeService extends BaseService {
 			else {
 				if (mode == DATE_COLlOQUIAL_AGO) {
 					String strzago = (css_ago != null ? "<span class=\"" + css_ago + "\">" : "") + " (" + xago + ")" + (css_ago != null ? " </span>" : "");
-					label = hour_of_today_format.format(date) + am_pm_format.format(date).toLowerCase() + strzago;
+					label = hour_of_today_format.format(date) +   strzago;
 					;
 				} else
-					label = hour_of_today_format.format(date) + am_pm_format.format(date).toLowerCase();
+					label = hour_of_today_format.format(date)  ;
 			}
 
 		}
@@ -403,7 +404,7 @@ public class DateTimeService extends BaseService {
 				if (isSameWeek(today, date)) {
 					if (mode == DATE_COLlOQUIAL_AGO) {
 						String strzago = (css_ago != null ? "<span class=\"" + css_ago + "\">" : "") + " (" + xago + ")" + (css_ago != null ? " </span>" : "");
-						label = hour_of_day_this_week_format.format(date) + am_pm_format.format(date).toLowerCase() + strzago;
+						label = hour_of_day_this_week_format.format(date)  + am_pm_format.format(date).toLowerCase()  + strzago;
 					} else {
 						label = hour_of_day_this_week_format.format(date) + am_pm_format.format(date).toLowerCase();
 					}
@@ -412,14 +413,14 @@ public class DateTimeService extends BaseService {
 				else if (isSameYear(today, date)) {
 					if (mode == DATE_COLlOQUIAL_AGO) {
 						String strzago = (css_ago != null ? "<span class=\"" + css_ago + "\">" : "") + " (" + xago + ")" + (css_ago != null ? " </span>" : "");
-						label = dateformat_short_this_year.format(date) + am_pm_format.format(date).toLowerCase() + strzago;
+						label = dateformat_short_this_year.format(date) +  strzago;
 					} else {
 						label = dateformat_short_this_year.format(date) + am_pm_format.format(date).toLowerCase();
 					}
 				} else {
 					if (mode == DATE_COLlOQUIAL_AGO) {
 						String strzago = (css_ago != null ? "<span class=\"" + css_ago + "\">" : "") + " (" + xago + ")" + (css_ago != null ? " </span>" : "");
-						label = default_formatter.format(date) + am_pm_format.format(date).toLowerCase() + strzago;
+						label = default_formatter.format(date)   + strzago;
 					} else
 						label = default_formatter.format(date) + am_pm_format.format(date).toLowerCase();
 				}

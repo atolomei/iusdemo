@@ -4,6 +4,9 @@ import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
 import io.demo.Logger;
+import io.demo.discussion.service.DiscussionDataService;
+import io.demo.model.db.service.UserDBService;
+import io.demo.service.ServiceLocator;
 import io.demo.web.panel.GlobalTopPanel;
 import io.wktui.error.ErrorPanel;
 import io.wktui.nav.breadcrumb.BreadCrumb;
@@ -67,4 +70,12 @@ public abstract class DemoBasePage extends BasePage {
 
 	protected abstract Panel createHeaderPanel();
 
+	
+	public UserDBService getUserDBService() {
+		return (UserDBService) ServiceLocator.getInstance().getBean(UserDBService.class);
+	}
+
+	public DiscussionDataService getDiscussionGroupsDataService() {
+		return (DiscussionDataService) ServiceLocator.getInstance().getBean(DiscussionDataService.class);
+	}
 }

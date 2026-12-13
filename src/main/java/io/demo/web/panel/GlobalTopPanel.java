@@ -64,18 +64,26 @@ public class GlobalTopPanel extends ModelPanel<User> {
 		MainMenu mainMenu = new MainMenu("mainMenu");
 		mainMenu.addLink(Model.of("Portada"), "/home");
 
+		mainMenu.addTitle(Model.of("Foros de discusión"));
+		mainMenu.addLink(Model.of("Consultas"), "/discussion/queries");
+		mainMenu.addLink(Model.of("Grupos"), "/discussion/groups");
 		
 		if (isRoot() || isAdmin()) {
-			
+
 			// mainMenu.addLink(Model.of("Configuration"), "#");
 			mainMenu.addTitle(Model.of("Reportes"));
-			mainMenu.addLink(Model.of("Nivel de uso global"), "/reports/usage");
-			mainMenu.addLink(Model.of("Nivel de uso por usuario"), "/reports/usage-users");
-			mainMenu.addLink(Model.of("Actividad por usuario"), "/reports/user-activity");
-			mainMenu.addLink(Model.of("Sesiones recientes"), "/reports/visits");
-			mainMenu.addLink(Model.of("Registro de consultas"), "/reports/queries");
-			mainMenu.addLink(Model.of("Evaluaciones"), "/reports/queryfeedback");
-			
+			mainMenu.addLink(Model.of("Reportes"), "/reports?tab=usage");
+
+			// mainMenu.addLink(Model.of("Nivel de uso diario global"),
+			// "/reports?tab=usage");
+			// mainMenu.addLink(Model.of("Nivel de uso diario por usuario"),
+			// "/reports?tab=usage-users");
+			// mainMenu.addLink(Model.of("Actividad por usuario"),
+			// "/reports?tab=user-activity");
+			// mainMenu.addLink(Model.of("Sesiones recientes"), "/reports?tab=visits");
+			// mainMenu.addLink(Model.of("Registro de consultas"), "/reports?tab=queries");
+			// mainMenu.addLink(Model.of("Evaluaciones"), "/reports?tab=queryfeedback");
+
 		}
 
 		if (isRoot() || isAdmin()) {

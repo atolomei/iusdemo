@@ -2,9 +2,20 @@
 body {margin:0; padding:0; font-family: Montserrat, Arial, sans serif; font-size:15px; }
 
 
+
+
+/** ---------------*/
+
+:root {
+  --crepe-font-default: "Montserrat", Arial, sans-serif;
+  --crepe-base-font-size: 15px;
+}
+
+:root {    --bs-success-rgb: 105, 142, 125 !important}
+
+
+
  
-
-
 h1 {font-size: 2em;
     font-weight: bold;
     text-transform: uppercase; }
@@ -110,9 +121,10 @@ form .form-control:disabled {background-color: transparent;}
 
 
 
+.text-xl {font-size: 1.05rem; line-height: 1.65em; }
 
-.onep { max-width:1024px; margin:auto; font-size: 1.05rem; line-height: 1.65em; }
-.twop {  font-size: 1.025rem; line-height: 1.65em; }
+.onep { max-width:1024px; margin:auto; }
+.twop p {  font-size: 1.025rem; line-height: 1.65em; }
 
 
 .twop h1,
@@ -149,6 +161,10 @@ form .form-control:disabled {background-color: transparent;}
 .twop  .active {font-weight:bold;} 
 .twop .contentPanel {min-height: calc( 100vh - 92px);}
    
+   
+  .sidepanel .list-group-item.active {background-color: inherit; font-weight:bold; }
+   
+   
 .page-header .navbar-expand .navbar-nav .dropdown-menu {text-transform: uppercase;}
 
 
@@ -171,7 +187,6 @@ form .form-control:disabled {background-color: transparent;}
     float: left;
     width: 100%;
     padding: 0;
-    overflow: hidden;
 }
 
 .jumbo-img i {
@@ -180,6 +195,13 @@ form .form-control:disabled {background-color: transparent;}
 }
 
 
+.form-select  {font-size:1em;}
 
+.form-label { font-size:0.75em; font-weight:bold;}
 
+.color-open   { color:var(--bs-primary);}
+.color-closed { color:var(--bs-pink);}
+.color-bg-close { background-color:var(--bs-pink);}
 
+.color-admin {color:#17a2b8;}
+.color-member {color:#e89323;}

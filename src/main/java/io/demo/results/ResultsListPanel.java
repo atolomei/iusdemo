@@ -201,16 +201,7 @@ public class ResultsListPanel<T extends RAGDocumento> extends ListPanel<T> {
 	}
 
 	protected IModel<String> getObjectTitle(IModel<T> model) {
-
 		String title = model.getObject().getTitle();
-		//String id = model.getObject().getPjsfDocumentId();
-
-/**
-		if (id != null && queryModel != null && queryModel.getObject() != null) {
-			boolean b = getTestQueriesService().check(queryModel.getObject().getQuery(), id);
-			return Model.of(title + (b ? " <span class=\"badge bg-warning\">#</span>" : ""));
-		}
-		**/
 		return new Model<String>(title);
 	}
 

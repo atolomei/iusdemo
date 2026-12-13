@@ -1,0 +1,48 @@
+<wicket:panel>
+
+	<div class="border rounded pt-1 pb-2 ps-3 pe-3 mt-1">
+
+		<form wicket:id="form" class="row g-2 align-items-end mb-0 mt-0">
+
+			<div class="col mt-0">
+				<label class="form-label   mb-0"> <wicket:message key="search" />
+				</label> <input type="text" class="form-control form-control-sm" wicket:id="search" />
+			</div>
+
+			<div class="col-auto mt-0">
+				<button type="submit" class="btn btn-sm btn-outline-primary" wicket:id="searchButton">
+					<wicket:message key="search" />
+				</button>
+			</div>
+
+			<div class="col-auto mt-0">
+				<label class="form-label  mb-0"> <wicket:message key="status" />
+				</label> <select class="form-select form-select-sm" wicket:id="status">
+				</select>
+			</div>
+
+			<div class="col-auto mt-0">
+				<label class="form-label   mb-0"> <wicket:message key="my-content" />
+				</label> <select class="form-select form-select-sm" wicket:id="mycontent">
+				</select>
+			</div>
+
+
+			<div class="col-auto mt-0">
+				<label class="form-label   mb-0"> <wicket:message key="sort" />
+				</label> <select class="form-select form-select-sm" wicket:id="sort">
+				</select>
+			</div>
+
+			<div class="col-auto mt-0">
+				<a wicket:id="create" class="btn btn-sm btn-primary fw-bold" href="#"> <wicket:message key="create-post" />
+				</a>
+			</div>
+
+		</form>
+
+	</div>
+
+	<wicket:container wicket:id="list" />
+
+</wicket:panel>

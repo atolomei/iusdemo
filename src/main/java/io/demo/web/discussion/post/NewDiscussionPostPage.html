@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:extend>
+
+		<wicket:container wicket:id="top-panel" />
+
+		<div class="page-header bg-light border-bottom" wicket:id="page-header"></div>
+
+		<main class="container-xxl main">
+
+			<div class="row">
+				
+				<div class="col-12 mt-4 mb-4">
+				
+				
+					<div class="row">
+						<div class="mb-4 col-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12">
+							<h1 wicket:id="heading"></h1>
+						</div>
+					</div>
+		
+		
+					<div wicket:id="feedback"></div>
+
+					<form wicket:id="form">
+						<div class="mb-4">
+							<label class="form-label"><wicket:message key="group" /></label>
+							<select class="form-select" wicket:id="group"></select>
+						</div>
+						
+						<div class="mb-4">
+							<label class="form-label"><wicket:message key="title" /></label>
+							<input type="text" class="form-control" wicket:id="title" />
+						</div>
+						
+						<div class="mb-4">
+							<label class="form-label"><wicket:message key="body" /></label>
+							<div wicket:id="editor"></div>
+						</div>
+						
+						<div class="mb-4">
+							<button type="submit" class="btn btn-sm btn-primary" wicket:id="save"><wicket:message key="publish" /></button>
+							<a wicket:id="cancel" href="#" class="btn btn-sm btn-link"><wicket:message key="cancel" /></a>
+						</div>
+					</form>
+				</div>
+			</div>
+
+		</main>
+
+	</wicket:extend>
+</body>
+</html>

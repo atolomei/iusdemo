@@ -40,7 +40,7 @@ import jakarta.transaction.Transactional;
 @Service
 public class ReportService extends BaseService {
 
-	public static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+	public static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy - EEE");
 
 	private static final int SESSION = 0;
 	private static final int QUERY = 1;

@@ -1,5 +1,6 @@
 package io.demo.web.user;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -44,6 +45,12 @@ public class UserEditor extends ObjectEditor<User> {
 	
 	
 	private ChoiceField<Role> roleField;
+
+	private ChoiceField<String> zoneIdField;
+
+	/** curated list of time zones */
+	private static final String[] ZONES = { "America/Argentina/Buenos_Aires", "America/Argentina/Cordoba", "America/Argentina/Mendoza", "America/Montevideo", "America/Santiago", "America/Asuncion", "America/La_Paz", "America/Sao_Paulo", "America/Lima",
+			"America/Bogota", "America/Caracas", "America/Mexico_City", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/Madrid", "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Rome", "UTC" };
 
 	public UserEditor(String id, IModel<User> model) {
 		super(id, model);
@@ -109,6 +116,23 @@ public class UserEditor extends ObjectEditor<User> {
 				this.usernameField.setEnabled(false);
 		}
 		
+		// default zone: system default
+		if (getModel().getObject().getZoneId() == null)
+			getModel().getObject().setZoneId(ZoneId.systemDefault().getId());
+
+		this.zoneIdField = new ChoiceField<String>("zoneId", new PropertyModel<String>(getModel(), "zoneId"), getLabel("zoneId")) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public IModel<List<String>> getChoices() {
+				List<String> zones = new ArrayList<String>(Arrays.asList(ZONES));
+				String current = UserEditor.this.getModel().getObject().getZoneId();
+				if (current != null && !zones.contains(current))
+					zones.add(0, current);
+				return new ListModel<String>(zones);
+			}
+		};
+
 		form.add(puestoField);
 		form.add(firstNameField);
 		form.add(lastNameField);
@@ -116,6 +140,7 @@ public class UserEditor extends ObjectEditor<User> {
 		form.add(emailField);
 		form.add(phoneField);
 		form.add(roleField);
+		form.add(zoneIdField);
 
 		form.setFormState(FormState.VIEW);
 

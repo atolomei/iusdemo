@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:extend>
+
+		<wicket:container wicket:id="top-panel" />
+
+		<div wicket:id="page-header"></div>
+
+		<main class="container-xxl main">
+
+			<div wicket:id="toolbarContainer" class="row">
+				<div class="mt-0 mb-0 col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12">
+					<div class="mt-1 mb-1 float-start w-100 bg-body-primary">
+						<div class="d-block float-start text-sm-start text-start w-100" wicket:id="toolbarItems"></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="row">
+				<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4 mb-4" wicket:id="internalPanelContainer">
+					<div style="width: 100%; float: left;" wicket:id="internalPanel"></div>
+				</div>
+			</div>
+
+		</main>
+	</wicket:extend>
+</body>
+</html>

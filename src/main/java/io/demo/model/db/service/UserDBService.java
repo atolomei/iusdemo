@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.demo.Logger;
 import io.demo.model.ObjectState;
 import io.demo.model.Role;
+import io.demo.model.ServerConfiguration;
 import io.demo.model.User;
 import io.demo.service.ServiceLocator;
 import io.demo.service.Settings;
@@ -65,16 +66,13 @@ public class UserDBService extends DBService<User, Long> {
 		user.setLastModifiedUser(createdBy);
 		user.setState(ObjectState.PUBLISHED);
 		user.setRole(Role.REGULAR_USER);
-		String hash = passwordEncoder.encode(getSettingsService().getDefaultPassword());
+		 
+		String hash = passwordEncoder.encode(getServerConfigurationDBService().getConfiguration().map(ServerConfiguration::getDefaultPassword).orElse(getSettingsService().getDefaultPassword()	));
 		user.setPassword(hash);
-
 		return getRepository().save(user);
 	}
 
-	public Settings getSettingsService() {
-		return (Settings) ServiceLocator.getInstance().getBean(Settings.class);
-	}
-
+	
 	/**
 	 * Sets a new password for the given user. The password is stored encoded with
 	 * the application's {@code PasswordEncoder} (delegating encoder, i.e. hash is

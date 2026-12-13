@@ -10,8 +10,13 @@ public enum DTFormatter {
 	  Month_Day_Year_hh_mm(2, 			"MMM d yyyy h:mm a", "d MMM yyyy h:mm a"),
 	  
 	  day_of_year(3, 					"MMM d yyyy", "d MMM yyyy"),
+	 
 	  day_of_year_standard(12, 			"MM/dd/yyyy", "dd/MM/yyyy"),
+	  day_of_week_day_of_year_standard(13, 			"EEE MM/dd/yyyy", "DDD dd/MM/yyyy"),
 	  
+	  Day_of_week_day_of_year_hh_mm_ss(14, 			"EEE MM/dd/yyyy HH:mm:ss", "EEE dd/MM/yyyy HH:mm:ss"),
+	  Day_of_week_day_of_year_hh_mm(15, 			"EEE MM/dd/yyyy HH:mm", "EEE dd/MM/yyyy HH:mm"),
+		
 	  Month_Day_hr_min(4, ""),
 	  Dateformat_short_this_year(5,""),
 	  Hour_of_today_format(6,""),

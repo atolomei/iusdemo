@@ -1,6 +1,7 @@
 package io.demo.web.home;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -56,14 +57,11 @@ import wktui.base.InvisiblePanel;
 /**
  * 
  * 
- *  - ID o Carátula del fallo
- *  - Dentro del texto del fallo
- *  - Tribunal
- *  - Juez
- *  - Voto en disidencia [Todos, en disidencia, en mayoria]
- *  - Referencia Normativa o jurisprudencial [Todos, con referencia, sin referencia]
- *  
- *  
+ * - ID o Carátula del fallo - Dentro del texto del fallo - Tribunal - Juez -
+ * Voto en disidencia [Todos, en disidencia, en mayoria] - Referencia Normativa
+ * o jurisprudencial [Todos, con referencia, sin referencia]
+ * 
+ * 
  * 
  * 
  * 
@@ -112,7 +110,7 @@ public class SearchFormEditor extends ObjectEditor<String> {
 	 * Light view of a {@link io.demo.service.rag.SearchAuditResponse}, safe to keep
 	 * in the session.
 	 */
-	private record ServerQueryItem(String id, String question, String user, String date, String result) implements java.io.Serializable {
+	private record ServerQueryItem(String id, String question, String user, String date, String range, String result) implements java.io.Serializable {
 	}
 
 	/** toolbar selections passed to the ResultsPanel with the SearchEvent */
@@ -129,8 +127,7 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		this.setOutputMarkupId(true);
 		// defaults saved on the ServerConfiguration (setters may override them later)
 		try {
-			io.demo.model.ServerConfiguration cfg = ((io.demo.model.db.service.ServerConfigurationDBService) ServiceLocator.getInstance()
-					.getBean(io.demo.model.db.service.ServerConfigurationDBService.class)).getCachedConfiguration();
+			io.demo.model.ServerConfiguration cfg = ((io.demo.model.db.service.ServerConfigurationDBService) ServiceLocator.getInstance().getBean(io.demo.model.db.service.ServerConfigurationDBService.class)).getCachedConfiguration();
 			this.dateRange = DateRange.fromKey(cfg.getDateRangeDefault());
 			this.reasoningEffortOption = ReasoningEffortOption.fromKey(cfg.getReasoningEffortDefault());
 		} catch (Exception e) {
@@ -183,8 +180,7 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		// setUpModel();
 
 		serverMineTab = ((isRoot() || isAdmin()) ? false : true);
-		
-		
+
 		this.historyContainer = new WebMarkupContainer("historyContainer") {
 			private static final long serialVersionUID = 1L;
 
@@ -330,15 +326,12 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		this.serverHistoryContainer.setOutputMarkupPlaceholderTag(true);
 		add(this.serverHistoryContainer);
 
-		
 		if (isRoot() || isAdmin()) {
 			this.serverHistoryContainer.add(newServerTab("tabAll", false));
+		} else {
+			this.serverHistoryContainer.add(new InvisiblePanel("tabAll"));
 		}
-		else {
-			this.serverHistoryContainer.add( new InvisiblePanel("tabAll"));
-		}
-		
-		
+
 		this.serverHistoryContainer.add(newServerTab("tabMine", true));
 
 		this.serverHistoryContainer.add(new Label("serverEmpty", "No hay consultas recientes") {
@@ -364,12 +357,10 @@ public class SearchFormEditor extends ObjectEditor<String> {
 						SearchFormEditor.this.onSearchServerHistory(q.id(), q.question());
 					}
 				};
-				
-				link.add( new org.apache.wicket.AttributeModifier("class", "title-link"));
-						;
-				link.add(new Label("serverItemText", q.question()));
+				link.add(new org.apache.wicket.AttributeModifier("class", "title-link"));
+			 	link.add(new Label("serverItemText", q.question()));
 				item.add(link);
-				item.add(new Label("serverItemInfo", q.date() + (q.user() != null ? " - " + q.user() : "") + (q.result() != null && !"SUCCESS".equals(q.result()) ? " - " + q.result() : "")));
+				item.add(new Label("serverItemInfo", q.date() + (q.range() != null ? " - " + q.range() : "") + (q.user() != null ? " - " + q.user() : "") + (q.result() != null && !"SUCCESS".equals(q.result()) ? " - " + q.result() : "")));
 			}
 		});
 
@@ -450,13 +441,25 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
 		List<ServerQueryItem> items = new ArrayList<>();
+		ZoneId zid = ZoneId.systemDefault();
+		try {
+			String z = getSessionUser().map(u -> u.getZoneId()).orElse(null);
+			if (z != null)
+				zid = ZoneId.of(z);
+		} catch (Exception e) {
+			logger.error(e);
+		}
+
 		for (RecentQueriesService.RecentQuery r : list) {
-			String date = r.startedAt() != null ? r.startedAt().atZoneSameInstant(java.time.ZoneId.systemDefault()).format(fmt) : "";
-			items.add(new ServerQueryItem(r.id(), r.question(), r.userId(), date, r.result()));
+
+			String date = r.startedAt() != null ? r.startedAt().atZoneSameInstant(
+					zid
+					).format(fmt) : "";
+			String range = DateRange.estimate(r.parameters() != null ? r.parameters().get("fromDate") : null, r.startedAt()).getLabel();
+			items.add(new ServerQueryItem(r.id(), r.question(), r.userId(), date, range, r.result()));
 		}
 		this.serverItems = items;
 	}
-	
 
 	protected void onSearchServerHistory(String auditId, String question) {
 		PageParameters params = new PageParameters();
@@ -598,7 +601,7 @@ public class SearchFormEditor extends ObjectEditor<String> {
 		params.add("reasoningEffortOption", String.valueOf(logged.getReasoningEffortOption()));
 
 		logger.debug(model.getObject().toString());
-	 		setResponsePage(new DemoHomePage(params));
+		setResponsePage(new DemoHomePage(params));
 
 	}
 

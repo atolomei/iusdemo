@@ -7,7 +7,6 @@ import java.util.Optional;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
 import org.apache.wicket.markup.html.WebMarkupContainer;
-import org.apache.wicket.markup.html.link.AbstractLink;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
@@ -17,74 +16,80 @@ import org.wicketstuff.annotation.mount.MountPath;
 import io.demo.Logger;
 import io.demo.model.Role;
 import io.demo.model.User;
-import io.demo.model.db.service.UserDBService;
-import io.demo.service.ServiceLocator;
-import io.demo.web.page.DemoBasePage;
-import io.demo.web.panel.ObjectModel;
-import io.demo.web.panel.SimpleHeaderPanel;
+import io.demo.web.page.DemoObjectPage;
 import io.wktui.error.ErrorPanel;
+import io.wktui.event.MenuAjaxEvent;
+import io.wktui.event.UIEvent;
 import io.wktui.nav.breadcrumb.BCElement;
 import io.wktui.nav.breadcrumb.BreadCrumb;
 import io.wktui.nav.breadcrumb.HREFBCElement;
 import io.wktui.nav.toolbar.AjaxButtonToolbarItem;
-import io.wktui.nav.toolbar.ButtonToolbarItem;
-import io.wktui.nav.toolbar.LinkButtonToolbarItem;
-import io.wktui.nav.toolbar.Toolbar;
 import io.wktui.nav.toolbar.ToolbarItem;
 import io.wktui.nav.toolbar.ToolbarItem.Align;
-import wktui.base.InvisiblePanel;
+import wktui.base.INamedTab;
+import wktui.base.NamedTab;
 
 /**
  * Page to view/edit a {@link User}. Mounted on /user/${id}
+ * 
+ * Internal panels: information ({@link #TAB_INFO}) and password
+ * ({@link #TAB_PASSWORD}). The initial panel can be set with the "tab" page
+ * parameter, e.g. /user/12?tab=password
+ * 
+ * Uses the markup of {@link DemoObjectPage}.
  */
-
 @AuthorizeInstantiation({ "ROLE_USER" })
 @MountPath("/user/${id}")
-public class UserPage extends DemoBasePage {
+public class UserPage extends DemoObjectPage<User> {
 
 	private static final long serialVersionUID = 1L;
 
 	static private Logger logger = Logger.getLogger(UserPage.class.getName());
 
-	private IModel<User> model;
-	private UserEditor editor;
-	// private UserPasswordEditor passwordEditor;
-	private WebMarkupContainer toolbarContainer;
-	
-	private boolean isMyAccount = false;
+	public static final String TAB_INFO = "info";
+	public static final String TAB_PASSWORD = "password";
 
-	public UserPage(IModel<User> model, boolean isMyAccount) {
-		super(new PageParameters());
-		this.model = model;
-		this.isMyAccount = isMyAccount;
-	}
+	private UserEditor editor;
+	private UserPasswordEditor passwordEditor;
+
+	private boolean isMyAccount = false;
 
 	public UserPage(PageParameters parameters) {
 		super(parameters);
-
-		this.isMyAccount = false;
-		Long id = parameters.get("id").toOptionalLong();
-		if (id != null) {
-			Optional<User> o_user = getUserDBService().findById(id);
-			if (o_user.isPresent())
-				this.model = new ObjectModel<User>(o_user.get());
-
-			if (getSessionUser().isPresent() && getSessionUser().get().getId().equals(id)) {
-				this.isMyAccount = true;
-			}
-		}
+		Long id = parameters.get(PARAM_ID).toOptionalLong();
+		if (id != null && getSessionUser().isPresent() && id.equals(getSessionUser().get().getId()))
+			this.isMyAccount = true;
 	}
 
 	public UserPage(IModel<User> model) {
-		super(new PageParameters());
-		this.model = model;
-
-		getPageParameters().set("id", model.getObject().getId());
-
+		this(model, false);
 	}
 
-	public IModel<User> getModel() {
-		return model;
+	public UserPage(IModel<User> model, boolean isMyAccount) {
+		super(model);
+		this.isMyAccount = isMyAccount;
+		if (model != null && model.getObject() != null)
+			getPageParameters().set(PARAM_ID, model.getObject().getId());
+	}
+
+	/** opens the page showing the given internal panel */
+	public UserPage(IModel<User> model, boolean isMyAccount, String startTab) {
+		this(model, isMyAccount);
+		setStartTab(startTab);
+	}
+
+	public boolean isMyAccount() {
+		return this.isMyAccount;
+	}
+
+	@Override
+	protected Optional<User> getObject(Long id) {
+		return getUserDBService().findById(id);
+	}
+
+	@Override
+	protected IModel<String> getObjectNotFoundMessage() {
+		return Model.of("User not found");
 	}
 
 	@Override
@@ -93,11 +98,11 @@ public class UserPage extends DemoBasePage {
 		if (ouser.isEmpty())
 			return false;
 
-		if (model == null)
+		if (getModel() == null || getModel().getObject() == null)
 			return false;
 
 		// a user can always see his own page
-		if (ouser.get().getId() != null && ouser.get().getId().equals(model.getObject().getId()))
+		if (ouser.get().getId() != null && ouser.get().getId().equals(getModel().getObject().getId()))
 			return true;
 
 		Role role = ouser.get().getRole();
@@ -108,82 +113,114 @@ public class UserPage extends DemoBasePage {
 	}
 
 	@Override
-	public void onInitialize() {
-		super.onInitialize();
+	protected List<INamedTab> getInternalPanels() {
 
-		if (model == null) {
+		List<INamedTab> tabs = new ArrayList<INamedTab>();
 
-			add(new ErrorPanel("toolbar", null, Model.of("User not found")));
-			add(new ErrorPanel("editor", null, Model.of("User not found")));
-			add(new ErrorPanel("passwordEditor", null, Model.of("User not found")));
-			return;
-		}
+		tabs.add(new NamedTab(getLabel("information"), TAB_INFO) {
+			private static final long serialVersionUID = 1L;
 
-		this.editor = new UserEditor("editor", model);
-		add(editor);
+			@Override
+			public WebMarkupContainer getPanel(String panelId) {
+				return getEditor(panelId);
+			}
+		});
 
-		// this.passwordEditor = new UserPasswordEditor("passwordEditor", model);
-		// add(passwordEditor);
+		tabs.add(new NamedTab(getLabel("password"), TAB_PASSWORD) {
+			private static final long serialVersionUID = 1L;
 
-		
-		toolbarContainer = new WebMarkupContainer("toolbarContainer");
-		add(toolbarContainer);
-		
+			@Override
+			public WebMarkupContainer getPanel(String panelId) {
+				return getPasswordEditor(panelId);
+			}
+		});
+
+		if (getStartTab() == null)
+			setStartTab(TAB_INFO);
+
+		return tabs;
+	}
+
+	@Override
+	protected List<ToolbarItem> getToolbarItems(INamedTab tab) {
+
 		List<ToolbarItem> items = new ArrayList<ToolbarItem>();
 
-		AjaxButtonToolbarItem<User> edit = new AjaxButtonToolbarItem<User>() {
+		if (TAB_INFO.equals(tab.getName())) {
+
+			AjaxButtonToolbarItem<User> edit = new AjaxButtonToolbarItem<User>() {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void onCick(AjaxRequestTarget target) {
+					UserPage.this.editor.onEdit(target);
+				}
+
+				@Override
+				public IModel<String> getButtonLabel() {
+					return getLabel("edit");
+				}
+
+				@Override
+				public boolean isVisible() {
+					return UserPage.this.editor != null && UserPage.this.editor.hasWritePermission();
+				}
+			};
+			edit.setAlign(Align.TOP_LEFT);
+			items.add(edit);
+
+		} else if (TAB_PASSWORD.equals(tab.getName())) {
+
+			AjaxButtonToolbarItem<User> edit = new AjaxButtonToolbarItem<User>() {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void onCick(AjaxRequestTarget target) {
+					UserPage.this.passwordEditor.onEdit(target);
+				}
+
+				@Override
+				public IModel<String> getButtonLabel() {
+					return getLabel("update-password");
+				}
+
+				@Override
+				public boolean isVisible() {
+					return UserPage.this.passwordEditor != null && UserPage.this.passwordEditor.hasWritePermission();
+				}
+			};
+			edit.setAlign(Align.TOP_LEFT);
+			items.add(edit);
+		}
+
+		return items;
+	}
+
+	@Override
+	protected List<ToolbarItem> getToolbarItems() {
+		List<ToolbarItem> items = new ArrayList<ToolbarItem>();
+		items.add(new UserNavDropDownMenuToolbarItem("item", getModel(), getLabel("user"), Align.TOP_RIGHT));
+		return items;
+	}
+
+	@Override
+	protected void addListeners() {
+
+		add(new io.wktui.event.WicketEventListener<MenuAjaxEvent>() {
 			private static final long serialVersionUID = 1L;
 
 			@Override
-			protected void onCick(AjaxRequestTarget target) {
-				UserPage.this.editor.onEdit(target);
+			public void onEvent(MenuAjaxEvent event) {
+				logger.debug(event.toString());
+				if (TAB_INFO.equals(event.getName()) || TAB_PASSWORD.equals(event.getName()))
+					UserPage.this.togglePanel(event.getName(), event.getTarget());
 			}
 
 			@Override
-			public IModel<String> getButtonLabel() {
-				return getLabel("edit");
+			public boolean handle(UIEvent event) {
+				return event instanceof MenuAjaxEvent;
 			}
-
-			@Override
-			public boolean isVisible() {
-				return editor.hasWritePermission();
-			}
-		};
-		edit.setAlign(Align.TOP_LEFT);
-		items.add(edit);
-
-		
-		LinkButtonToolbarItem<User> password = new LinkButtonToolbarItem<User>() {
-			private static final long serialVersionUID = 1L;
-
-			 
-
-			@Override
-			public IModel<String> getButtonLabel() {
-				return getLabel("update-password");
-			}
-
-			@Override
-			public boolean isVisible() {
-				return true;
-			}
-			protected String getButtonCss() {
-				
-				return "btn btn-sm btn-outline-primary mt-1 ms-1";
-			}
-			
-			@Override
-			protected void onClick() {
-				setResponsePage(new UserPasswordPage(model));
-			}
-		};
-		
-		
-	 
-		password.setAlign(Align.TOP_LEFT);
-		items.add(password);
-		
-		toolbarContainer.add(new Toolbar("toolbar", items));
+		});
 	}
 
 	@Override
@@ -191,10 +228,9 @@ public class UserPage extends DemoBasePage {
 
 		try {
 			BreadCrumb<Void> bc = createBreadCrumb();
-			// bc.addElement(new BCElement(getLabel("security")));
-			
+
 			if (isRoot(getSessionUser()) || isAdmin(getSessionUser())) {
-				bc.addElement(new HREFBCElement("/users", getLabel("users") ));
+				bc.addElement(new HREFBCElement("/users", getLabel("users")));
 			}
 			bc.addElement(new BCElement(Model.of(getModel().getObject().getDisplayname())));
 
@@ -211,44 +247,18 @@ public class UserPage extends DemoBasePage {
 		} catch (Exception e) {
 			logger.error(e);
 			return (new ErrorPanel("page-header", e));
-
 		}
-
-		/**
-		 * try { BreadCrumb<Void> bc = createBreadCrumb(); bc.addElement(new
-		 * HREFBCElement("/users", getLabel("users")));
-		 * 
-		 * String title = model != null ? model.getObject().getDisplayname() : "";
-		 * bc.addElement(new BCElement(Model.of(title)));
-		 * 
-		 * SimpleHeaderPanel ph = new SimpleHeaderPanel("page-header",
-		 * getOptionalSessionUserModel()); ph.setBreadCrumb(bc); return ph;
-		 * 
-		 * } catch (Exception e) { logger.error(e); return new ErrorPanel("page-header",
-		 * e); }
-		 **/
-
 	}
 
-	@Override
-	protected String getToolbarTitle() {
-		return "Buscador Juridico";
+	private UserEditor getEditor(String id) {
+		if (this.editor == null)
+			this.editor = new UserEditor(id, getModel());
+		return this.editor;
 	}
 
-	@Override
-	public void onDetach() {
-		super.onDetach();
-		if (model != null)
-			model.detach();
-	}
-
-	public UserDBService getUserDBService() {
-		return (UserDBService) ServiceLocator.getInstance().getBean(UserDBService.class);
-	}
-
-	@Override
-	protected void addListeners() {
-		// TODO Auto-generated method stub
-
+	private UserPasswordEditor getPasswordEditor(String id) {
+		if (this.passwordEditor == null)
+			this.passwordEditor = new UserPasswordEditor(id, getModel());
+		return this.passwordEditor;
 	}
 }

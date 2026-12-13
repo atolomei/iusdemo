@@ -137,12 +137,12 @@ public class ServerConfigurationDBService extends DBService<ServerConfiguration,
 	@Transactional
 	public ServerConfiguration saveConfiguration(String name, String organization, String tagline, String analytics, String matomo,
 			User user) {
-		return saveConfiguration(name, organization, tagline, analytics, matomo, user, null);
+		return saveConfiguration(name, organization, tagline, analytics, matomo, null, user, null);
 	}
 
 	/** Creates or updates the single configuration row, including the flags. */
 	@Transactional
-	public ServerConfiguration saveConfiguration(String name, String organization, String tagline, String analytics, String matomo,
+	public ServerConfiguration saveConfiguration(String name, String organization, String tagline, String analytics, String matomo,String defaultPassword,
 			User user, ServerConfiguration flags) {
 
 		ServerConfiguration c = getConfiguration().orElse(null);
@@ -154,6 +154,8 @@ public class ServerConfigurationDBService extends DBService<ServerConfiguration,
 			c.setState(ObjectState.PUBLISHED);
 		}
 
+		
+		c.setDefaultPassword(defaultPassword);
 		c.setOrganization(organization);
 		c.setName(name);
 		c.setTagline(tagline);

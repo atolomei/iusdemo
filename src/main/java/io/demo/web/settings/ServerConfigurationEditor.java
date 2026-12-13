@@ -30,7 +30,8 @@ public class ServerConfigurationEditor extends BasePanel {
 
 	static private Logger logger = Logger.getLogger(ServerConfigurationEditor.class.getName());
 
-	
+
+	private String defaultPassword;
 	private String organization;
 	private String name;
 	private String tagline;
@@ -120,6 +121,12 @@ public class ServerConfigurationEditor extends BasePanel {
 		TextField<String> organizationField = new TextField<String>("organization", new PropertyModel<String>(this, "organization"));
 		organizationField.setEnabled(editable);
 		form.add(organizationField);
+		
+		
+		TextField<String> defaultPwdField = new TextField<String>("defaultPassword", new PropertyModel<String>(this, "defaultPassword"));
+		defaultPwdField.setEnabled(editable);
+		form.add(defaultPwdField);
+		
 
 		org.apache.wicket.markup.html.form.DropDownChoice<io.demo.results.ReasoningEffortOption> effortField = new org.apache.wicket.markup.html.form.DropDownChoice<io.demo.results.ReasoningEffortOption>(
 				"reasoningEffortDefault", new PropertyModel<io.demo.results.ReasoningEffortOption>(this, "reasoningEffortDefault"),
@@ -223,17 +230,21 @@ public class ServerConfigurationEditor extends BasePanel {
 		try {
 			User user = getSessionUser();
 			if (user == null || !(isRoot() || isAdmin()))
-				throw new IllegalStateException("Sólo el usuario root puede modificar la configuración");
+				throw new IllegalStateException("Sólo el usuario root o administradores pueden modificar la configuración");
 
 			ServerConfiguration cfgFlags = new ServerConfiguration();
+			
 			cfgFlags.setReasoningEffortDefault(reasoningEffortDefault != null ? reasoningEffortDefault.getKey() : null);
 			cfgFlags.setDateRangeDefault(dateRangeDefault != null ? dateRangeDefault.getKey() : null);
+			
+			
 			for (String p : PROPS) {
 				org.apache.wicket.core.util.lang.PropertyResolver.setValue(p, cfgFlags, flags.get(p), null);
 				String ap = adminName(p);
 				org.apache.wicket.core.util.lang.PropertyResolver.setValue(ap, cfgFlags, flags.get(ap), null);
 			}
-			getDBService().saveConfiguration(name, organization, tagline, analytics, matomo, user, cfgFlags);
+			
+			getDBService().saveConfiguration(name, organization, tagline, analytics, matomo, defaultPassword, user, cfgFlags);
 			messageLabel.setDefaultModelObject("La configuración fue guardada.");
 			editing = false;
 
@@ -255,6 +266,8 @@ public class ServerConfigurationEditor extends BasePanel {
 	private void loadValues() {
 		ServerConfiguration c = getDBService().getConfiguration().orElse(null);
 		if (c != null) {
+			
+			this.defaultPassword = c.getDefaultPassword();
 			name = c.getName();
 			tagline = c.getTagline();
 			analytics = c.getAnalytics();

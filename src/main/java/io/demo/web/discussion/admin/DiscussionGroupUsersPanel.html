@@ -1,0 +1,55 @@
+<wicket:panel>
+
+	<div class="row">
+		<div class="mt-2 mb-1 col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+			<h3>
+				<span wicket:id="title"></span>
+			</h3>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+			<div wicket:id="error" class="alert alert-warning mb-2"></div>
+		</div>
+	</div>
+
+	<!-- div wicket:id="listToolbarContainer" class="row">
+		<div class="mt-0 mb-0 col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12">
+			<div class="mt-0 mb-0 float-start w-100 bg-body-primary">
+				<div class="d-block float-start text-sm-start text-start w-100" wicket:id="listToolbar"></div>
+			</div>
+		</div>
+	</div -->
+
+	<div class="row">
+		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+			<div style="float: left; width: 100%;" wicket:id="items"></div>
+		</div>
+	</div>
+
+	<div wicket:id="addContainerButtons">
+		<div class="row">
+			<div class="mt-4 mb-2 col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12">
+				<a wicket:id="add" class="btn btn-sm btn-outline-primary" href="#"><wicket:message key="add" /></a> <a
+					wicket:id="close" class="btn btn-sm btn-link" href="#"><wicket:message key="close" /></a>
+			</div>
+		</div>
+
+		<div class="mb-5 mt-2" wicket:id="multipleSelector"></div>
+	</div>
+
+
+
+	<div wicket:id="infoContainer" class="row">
+		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-1 mb-2">
+			<div class="alert alert-warning">
+				<span wicket:id="info"></span>
+			</div>
+
+		</div>
+	</div>
+
+
+
+</wicket:panel>

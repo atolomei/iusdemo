@@ -279,10 +279,6 @@ public class DemoFalloPage extends DemoBasePage {
 		}
 	}
 
-	private boolean isOnePanel() {
-		return Boolean.TRUE.equals(onePanel.getObject());
-	}
-
 	protected io.demo.model.db.service.ServerConfigurationDBService getConfigService() {
 		return (io.demo.model.db.service.ServerConfigurationDBService) ServiceLocator.getInstance().getBean(io.demo.model.db.service.ServerConfigurationDBService.class);
 	}
@@ -298,7 +294,7 @@ public class DemoFalloPage extends DemoBasePage {
 
 				@Override
 				public String getObject() {
-					return isOnePanel() ? "content-xxl onep" : "container-fluid twop";
+					return isOnePanel() ? "content-xxl onep text-xl" : "container-fluid twop";
 				}
 			}));
 			add(mainContainer);
@@ -363,6 +359,13 @@ public class DemoFalloPage extends DemoBasePage {
 			sidebarContainer.setVisible(true);
 		}
 	}
+	
+
+	private boolean isOnePanel() {
+		return Boolean.TRUE.equals(onePanel.getObject());
+	}
+
+	
 
 	private void addContent() {
 

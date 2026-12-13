@@ -1,0 +1,29 @@
+<wicket:panel>
+
+	<div class="row">
+		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12 mt-2">
+			<h3><wicket:message key="information" /></h3>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4">
+			<form wicket:id="groupForm">
+				<fieldset>
+					<div class="mb-4" wicket:id="name"></div>
+					<div class="mb-4" wicket:id="description"></div>
+					<div class="mb-4" wicket:id="active"></div>
+					<div style="float: left; width: 100%;" class="mb-3 mt-3 mr-0" wicket:id="buttons"></div>
+				</fieldset>
+			</form>
+			<div class="mt-2 mb-2" wicket:id="error"></div>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4">
+			<div wicket:id="administrators"></div>
+		</div>
+	</div>
+
+</wicket:panel>

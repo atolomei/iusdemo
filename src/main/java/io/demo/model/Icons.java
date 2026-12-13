@@ -19,8 +19,14 @@ public class Icons {
 	public static final String Person = "fa-duotone fa-solid fa-person-simple";
 	public static final String Resource = "fa-duotone fa-file";
 
+	public static final String Report = "fa-duotone fa-chart fa-chart-user";
+
+	public static final String Discussion = "fa-duotone fa-light fa-comments";
+	public static final String DiscussionGroup = "fa-duotone fa-solid fa-user-message";
 	
 	
+	 
+		
 	
 	public static final String User = "fa-duotone fa-solid fa-user";
 	public static final String Users = "fa-duotone fa-solid fa-users";
@@ -33,6 +39,11 @@ public class Icons {
 	public static final String ObjectList="fa-duotone fa-solid fa-list-ol";
 	
 	
+	public static final String QuintoIntermedio="fa-light fa-lightbulb-message";
+	public static final String QuintoIntermedioSettings="fa-light fa-lightbulb-gear";
+	
+	
+ 
 	
 	
 	public static final String Role = "fa-duotone fa-id-badge";
@@ -40,8 +51,6 @@ public class Icons {
 	 
 	static public final String help = "fa-sharp fa-light fa-circle-question";
 
-	
-	
 	
 	
 	

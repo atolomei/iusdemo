@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:extend>
+
+		<wicket:container wicket:id="top-panel" />
+
+		<!--  breadcrumb  -->
+		<div class="page-header bg-light border-bottom" wicket:id="page-header"></div>
+
+		<main class="container-xxl main">
+
+			<div class="alert alert-warning mt-4" wicket:id="notFound"></div>
+
+			<div wicket:id="discussionContainer">
+
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-5 mb-0">
+						<h1 class="d-inline" wicket:id="title"></h1>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-1 mb-0">
+						<div wicket:id="subtitle"></div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-1 mb-0">
+						<div wicket:id="status"></div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-1 mb-0">
+						<div wicket:id="postSocial"></div>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4 mb-0  ">
+						<h3>Consulta</h3>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-0 mb-3">
+						<div wicket:id="body"></div>
+					</div>
+				</div>
+
+				<div class="row" wicket:id="editContainer">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-3">
+						<a wicket:id="edit" href="#" class="btn btn-sm btn-outline-primary"><wicket:message key="edit" /></a>
+					</div>
+				</div>
+
+				<div wicket:id="responsesContainer">
+
+					<div class="row">
+						<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4 mb-0 ">
+							<h3 style="display: inline-block" wicket:id="responsesTitle"></h3>
+							<span wicket:id="responsesTitleTotal" class="ms-1">(4)</span>
+						</div>
+					</div>
+
+					<div wicket:id="responsesListContainer" class="row">
+						<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-2 mb-3">
+							<div wicket:id="responses" class="card mb-3">
+								<div class="card-body">
+									<div wicket:id="body"></div>
+									<div wicket:id="social"></div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="row" wicket:id="actionsContainer">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-2 mb-5">
+						<a wicket:id="addResponse" href="#" class="btn btn-md  btn-primary text-uppercase"><wicket:message
+								key="add-response" /></a>
+						<div wicket:id="editor"></div>
+					</div>
+				</div>
+
+			</div>
+
+		</main>
+
+	</wicket:extend>
+</body>
+</html>

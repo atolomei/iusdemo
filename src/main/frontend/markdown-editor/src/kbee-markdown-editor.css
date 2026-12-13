@@ -1,0 +1,100 @@
+/* Ateneo Markdown editor. Everything is scoped to .kbee-md-editor. */
+.kbee-md-editor {
+  border: 1px solid #d0d4d9;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.kbee-md-editor .kbee-md-toolbar {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #e3e6ea;
+  background: #f7f8fa;
+  border-radius: 6px 6px 0 0;
+}
+
+.kbee-md-editor .kbee-md-toolbar button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #c4c9cf;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.kbee-md-editor .kbee-md-toolbar button.active {
+  background: #2f3b4a;
+  border-color: #2f3b4a;
+  color: #fff;
+}
+
+.kbee-md-editor .kbee-md-error {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  background: #fdecea;
+  color: #8a1c13;
+  font-size: 0.85rem;
+}
+
+.kbee-md-editor .kbee-md-visual .milkdown {
+  --crepe-font-title: Monstserrat, Arial, sans-serif;
+  --crepe-font-default: Monstserrat, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --crepe-font-code: Menlo, Monaco, Consolas, 'Courier New', monospace;
+  --crepe-base-font-size: 15px;
+}
+
+.kbee-md-editor .kbee-md-visual .milkdown .ProseMirror {
+  min-height: 12rem;
+  padding: 1rem 3.5rem;
+}
+
+.milkdown {
+	color:  var(--bs-body-color);
+    font-family: 'Montserrat', sans-serif;
+}
+
+
+.kbee-md-editor textarea.kbee-md-source {
+  display: block;
+  width: 100%;
+  min-height: 16rem;
+  border: 0;
+  border-radius: 0 0 6px 6px;
+  padding: 0.75rem 1rem;
+  font-family: Montserrat, monospace;
+  font-size: 1em;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.kbee-md-editor textarea.kbee-md-source[hidden],
+.kbee-md-editor .kbee-md-visual[hidden],
+.kbee-md-editor .kbee-md-error[hidden] {
+  display: none;
+}
+
+/* kbee-content references: visually distinct, never navigable. */
+.kbee-md-editor .kbee-ref {
+  background: #eef3fb;
+  color: #1d4f91;
+  border: 1px dashed #7ea2d6;
+  border-radius: 3px;
+  padding: 0 0.2em;
+  cursor: default;
+}
+
+.kbee-md-editor .kbee-ref::before {
+  content: '§ ';
+  font-weight: 600;
+}
+
+.kbee-md-editor .kbee-md-image {
+  color: #6b7280;
+  font-style: italic;
+}
+
+.kbee-md-editor.kbee-md-readonly {
+  background: #fafafa;
+}

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:panel>
+		<div class="kbee-md-toolbar" role="group" aria-label="Modo de edición" wicket:id="modeToolbar">
+			<button type="button" data-kbee-mode="visual" disabled="disabled">Visual</button>
+			<button type="button" data-kbee-mode="source" disabled="disabled">Markdown</button>
+		</div>
+		<div class="kbee-md-toolbar kbee-md-header" wicket:id="header"></div>
+		<p class="kbee-md-error" role="alert" hidden="hidden"></p>
+		<div class="kbee-md-visual" hidden="hidden"></div>
+		<textarea wicket:id="textarea" class="kbee-md-source" spellcheck="true"></textarea>
+	</wicket:panel>
+</body>
+</html>

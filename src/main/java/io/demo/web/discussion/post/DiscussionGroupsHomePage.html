@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:extend>
+
+		<!--  barra negra superior BasePage -->
+		<wicket:container wicket:id="top-panel" />
+
+		<!--  breadcrumb (left) and view mode (right) -->
+		<div class="page-header bg-light border-bottom" wicket:id="page-header"></div>
+
+		<main wicket:id="mainContainer" class="container-fluid twop">
+
+			<div class="row">
+
+				<div wicket:id="groupsContainer"
+					class="sidepanel border-end col-xl-3 col-xxl-3 col-lg-3 col-md-3 col-sm-12 col-xs-12 mb-4">
+					<div wicket:id="groupsPanel"></div>
+				</div>
+
+				<div wicket:id="messagesContainer"
+					class="contentPanel col-xl-9 col-xxl-9 col-lg-9 col-md-9 col-sm-12 col-xs-12 mb-4">
+					<div wicket:id="messagesPanel"></div>
+				</div>
+
+			</div>
+
+		</main>
+
+	</wicket:extend>
+</body>
+</html>
