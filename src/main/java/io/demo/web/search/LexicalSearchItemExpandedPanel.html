@@ -1,0 +1,25 @@
+<wicket:panel>
+
+	<div class="bg-light border rounded p-3 mb-2">
+
+		<ul class="nav nav-tabs mb-3">
+			<li wicket:id="tabs" class="nav-item"><a href="#" class="nav-link" wicket:id="tab">
+			<span wicket:id="label"></span></a></li>
+		</ul>
+
+		<div class="resultsExpanded" wicket:id="content"></div>
+
+	</div>
+
+	<wicket:fragment wicket:id="resumenFragment">
+		<div wicket:id="text"></div>
+	</wicket:fragment>
+
+	<wicket:fragment wicket:id="snippetsFragment">
+		<ul class="list-unstyled mb-0">
+			<li wicket:id="snippets" class="mb-3">&hellip; <span wicket:id="snippet"></span> &hellip;
+			</li>
+		</ul>
+	</wicket:fragment>
+
+</wicket:panel>

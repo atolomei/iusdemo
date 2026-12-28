@@ -1,0 +1,27 @@
+<wicket:panel>
+
+	<div class="dropdown recent-queries notoggle" style="float: left;">
+
+		<a href="#" wicket:id="toggle" class="text-light text-decoration-none fs-5 d-inline-block mt-2"
+			data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Consultas recientes"> <i
+			class="fa-regular fa-bookmark"></i>
+		</a>
+
+		<div class="dropdown-menu dropdown-menu-end p-3" style="width: 980px; max-width: 70vw; font-size: 0.92em;">
+			<div wicket:id="content">
+				<h3 style="font-size: 1em; font-weight: bold; text-transform: uppercase;">Consultas recientes</h3>
+				<ul class="nav nav-tabs mt-3 mb-3">
+					<li class="nav-item"><a href="#" class="nav-link" wicket:id="tabAll">Todas</a></li>
+					<li class="nav-item"><a href="#" class="nav-link" wicket:id="tabMine">Mis consultas</a></li>
+				</ul>
+				<ul class="list-group border rounded p-2" style="min-height: 2em; max-height: 480px; overflow-y: auto;">
+					<li class="list-group-item border-0 ps-0" wicket:id="items"><a href="#" wicket:id="itemLink"><span
+							wicket:id="itemText"></span></a> <small class="text-muted ms-2" wicket:id="itemInfo"></small></li>
+				</ul>
+				<span class="text-muted" wicket:id="empty"></span>
+			</div>
+		</div>
+
+	</div>
+
+</wicket:panel>

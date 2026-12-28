@@ -1,0 +1,44 @@
+<wicket:panel>
+
+	<div class="bg-ligeht border-bottom pt-2 pb-2 ps-3 pe-3 mb-0 mt-0">
+
+		<div class="d-flex flex-wrap align-items-center gap-2 mb-0 mt-0">
+
+			<!-- LEFT: order -->
+			<div class="d-flex align-items-center gap-2">
+				<!-- label class="form-label mb-0"> <wicket:message key="sort" />
+				</label --> 
+				
+				<select class="form-select form-select-sm" wicket:id="order">
+				</select>
+			</div>
+
+			<!-- RIGHT: nav, menu -->
+			<div class="d-flex align-items-center gap-2 ms-auto">
+
+				<div wicket:id="nav" class="btn-group btn-group-sm">
+					<a wicket:id="prev" class="p-1 bwtn btn-woutline " href="#"> <i class="fa-solid fa-chevron-left"></i>
+					</a>
+
+					<div class="btn btn-outline ">
+						<b><span wicket:id="from"></span></b> - <b><span wicket:id="to"></span></b>
+						<div style="display: inline;" wicket:id="totalContainer">
+							de <b> <span wicket:id="total"></span></b>
+						</div>
+					</div>
+
+					<a wicket:id="next" class="p-1 bwtn btn-outlinwe-secondary" href="#"><i class="fa-solid fa-chevron-right"></i></a>
+				</div>
+
+				<div wicket:id="menu" class="me-0 p-1"></div>
+			</div>
+
+		</div>
+
+	</div>
+
+
+
+
+
+</wicket:panel>

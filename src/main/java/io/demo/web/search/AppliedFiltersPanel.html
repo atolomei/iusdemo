@@ -1,0 +1,27 @@
+<html xmlns:wicket="http://wicket.apache.org">
+<body>
+	<wicket:panel>
+		<div class="alert alert-primary border mb-3">
+
+			<div wicket:id="chips" class="lh-lg">
+
+				<span class="link-dark text-uppercase fw-bold small" wicket:id="filterName"></span><span class="me-0">.</span>
+
+				<span wicket:id="values">
+					<span wicket:id="separator" class="text-muted mx-1 fw-bold">|</span> 
+					<a wicket:id="remove" href="#" class="link-dark text-decoration-none text-break" title="quitar"> <span wicket:id="filterValue"></span>
+					</a>
+				</span>
+
+				<a wicket:id="toggleText" href="#" class="small"><span wicket:id="toggleLabel"></span></a>
+
+			</div>
+
+			<div class="mt-3">
+				<a wicket:id="clearAll" href="#" class="small">limpiar todo</a>
+			</div>
+
+		</div>
+	</wicket:panel>
+</body>
+</html>

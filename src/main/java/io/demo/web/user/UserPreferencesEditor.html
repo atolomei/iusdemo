@@ -1,0 +1,23 @@
+<wicket:panel>
+
+	<div class="row">
+		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12 mt-2 mb-2">
+			<h3><wicket:message key="preferences"></wicket:message></h3>
+		</div>
+	</div>
+
+	<form wicket:id="preferencesForm">
+		<fieldset>
+			<div class="mb-4" wicket:id="llm"></div>
+			<div class="mb-4" wicket:id="searchType"></div>
+			<div class="mb-4" wicket:id="dateRange"></div>
+			<div class="mb-4" wicket:id="materia"></div>
+			<div class="mb-4" wicket:id="juez"></div>
+			<div class="mb-4" wicket:id="tipo"></div>
+			<div style="float: left; width: 100%;" class="mb-3 mt-3 mr-0" wicket:id="buttons"></div>
+		</fieldset>
+	</form>
+
+	<div class="mt-2 mb-2" wicket:id="error"></div>
+
+</wicket:panel>
