@@ -256,6 +256,27 @@ public class Settings {
 	@Value("${llm:openrouter}")
 	protected String llm;
 
+	/** main llm used by the first "Por qué es relevante" panel */
+	@Value("${mainLLM:openai}")
+	protected String mainLLM;
+
+	/** secondary llm used by the second "Por qué es relevante" panel */
+	@Value("${secondaryLLM:openrouter}")
+	protected String secondaryLLM;
+
+
+	@Value("${mainmodel:gpt5.2}")
+	protected String mainModel;
+
+	/** secondary llm used by the second "Por qué es relevante" panel */
+	@Value("${secondarymodel:qwen/qwen3.5-122b-a10b}")
+	protected String secondaryModel;
+
+	
+	
+	
+	
+	
 	@Value("${defaultReasoningEffortOption:high}")
 	protected String defaultReasoningEffortOptionStr;
 	private ReasoningEffortOption defaultReasoningEffortOption;
@@ -291,6 +312,24 @@ public class Settings {
 	@Value("${email.support:}")
 	protected String emailSupport;
 
+	/** NOTIFICATIONS QUEUE (exponential backoff) ------------------------------ */
+
+	/** max processing attempts before a notification is marked FAILED */
+	@Value("${notifications.maxAttempts:5}")
+	protected int notificationsMaxAttempts;
+
+	/** delay before the 2nd attempt; doubles on every following failure */
+	@Value("${notifications.retryDelaySeconds:30}")
+	protected long notificationsRetryDelaySeconds;
+
+	/** upper bound of the delay between attempts */
+	@Value("${notifications.maxDelaySeconds:900}")
+	protected long notificationsMaxDelaySeconds;
+
+	/** max seconds the worker sleeps when there is nothing to do */
+	@Value("${notifications.idleSleepSeconds:60}")
+	protected long notificationsIdleSleepSeconds;
+
 	
 	@Value("${detail.source.external:false}")
 	protected String externalSourceStr;
@@ -299,11 +338,98 @@ public class Settings {
 	protected String discussionGroupsStr;
 	
 	
+	
+
+	/** TOKEN USAGE COLLECTION ------------------------------------------------ */
+
+	@Value("${tokenusage.enabled:false}")
+	protected String tokenUsageEnabledStr;
+
+	/** hours between collections */
+	@Value("${tokenusage.interval.hours:6}")
+	protected long tokenUsageIntervalHours;
+
+	/** first day to collect (yyyy-MM-dd, UTC) */
+	@Value("${tokenusage.start.date:2026-11-01}")
+	protected String tokenUsageStartDate;
+
+	/** OpenAI admin key (organization usage / costs API) */
+	@Value("${tokenusage.openai.admin.key:}")
+	protected String tokenUsageOpenAIKey;
+
+	@Value("${tokenusage.openai.baseurl:https://api.openai.com/v1}")
+	protected String tokenUsageOpenAIBaseUrl;
+
+	/** comma-separated OpenAI project ids to collect (empty -> all projects) */
+	@Value("${tokenusage.openai.projectid:}")
+	protected String tokenUsageOpenAIProjectId;
+
+	public String getTokenUsageOpenAIProjectId() {
+		return tokenUsageOpenAIProjectId;
+	}
+
+	/** OpenRouter management key (activity API) */
+	@Value("${tokenusage.openrouter.management.key:}")
+	protected String tokenUsageOpenRouterKey;
+
+	@Value("${tokenusage.openrouter.baseurl:https://openrouter.ai/api/v1}")
+	protected String tokenUsageOpenRouterBaseUrl;
+
+	public boolean isTokenUsageEnabled() {
+		return tokenUsageEnabledStr != null && tokenUsageEnabledStr.equalsIgnoreCase("true");
+	}
+
+	public long getTokenUsageIntervalHours() {
+		return Math.max(1, tokenUsageIntervalHours);
+	}
+
+	public java.time.LocalDate getTokenUsageStartDate() {
+		try {
+			return java.time.LocalDate.parse(tokenUsageStartDate.trim());
+		} catch (Exception e) {
+			return java.time.LocalDate.of(2026, 11, 1);
+		}
+	}
+
+	public String getTokenUsageOpenAIKey() {
+		return tokenUsageOpenAIKey;
+	}
+
+	public String getTokenUsageOpenAIBaseUrl() {
+		return tokenUsageOpenAIBaseUrl;
+	}
+
+	public String getTokenUsageOpenRouterKey() {
+		return tokenUsageOpenRouterKey;
+	}
+
+	public String getTokenUsageOpenRouterBaseUrl() {
+		return tokenUsageOpenRouterBaseUrl;
+	}
+
+	public String getMainModel() {
+	 	return mainModel;
+	}
+	
 
 	public String getRagLlm() {
 		return llm;
 	}
 
+	public String getMainLlm() {
+		return mainLLM;
+	}
+
+	public String getSecondaryLlm() {
+		return secondaryLLM;
+	}
+
+	
+	public String getSecondaryModel() {
+	 	return this.secondaryModel;
+	}
+	
+	
 	public boolean isUseCacheDocumentAnalyzeQueries() {
 		return useCacheDocumentAnalyzeStr != null && useCacheDocumentAnalyzeStr.equalsIgnoreCase("true");
 	}
@@ -591,8 +717,25 @@ public class Settings {
 		return externalSourceStr != null && externalSourceStr.equalsIgnoreCase("true");
 	}
 
+	public int getNotificationsMaxAttempts() {
+		return Math.max(1, notificationsMaxAttempts);
+	}
+
+	public long getNotificationsRetryDelaySeconds() {
+		return Math.max(1, notificationsRetryDelaySeconds);
+	}
+
+	public long getNotificationsMaxDelaySeconds() {
+		return Math.max(getNotificationsRetryDelaySeconds(), notificationsMaxDelaySeconds);
+	}
+
+	public long getNotificationsIdleSleepSeconds() {
+		return Math.max(1, notificationsIdleSleepSeconds);
+	}
+
 	public boolean isDiscussionGroupsEnabled() {
 		return discussionGroupsStr != null && discussionGroupsStr.equalsIgnoreCase("true");
 	}
+
 
 }

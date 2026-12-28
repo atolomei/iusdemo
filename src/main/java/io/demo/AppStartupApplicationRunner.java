@@ -106,12 +106,22 @@ public class AppStartupApplicationRunner implements ApplicationRunner {
 		 * 
 		 * RAG URL
 		 * 
-		 * 
-		 * 
-		 * 
 		 */
-		startupLogger.info("Semantic search url -> " + settings.getRagServerUrl());
-		startupLogger.info("Semantic search port -> " + settings.getRagServerPort());
+		startupLogger.info("KBEE Semantic search url -> " + settings.getRagServerUrl());
+		startupLogger.info("KBEE Semantic search port -> " + settings.getRagServerPort());
+		startupLogger.info("KBEE Server url -> " + settings.getKbeeApiUrl());
+		startupLogger.info("KBEE Server user -> " + settings.getKbeeApiUser());
+
+		
+		
+		startupLogger.info(Constant.SEPARATOR);
+		startupLogger.info("Database url -> " + settings.getDatabaseUrl());
+		startupLogger.info("Database username -> " + settings.getDatabaseUsername());
+		
+		
+		
+		
+		startupLogger.info(Constant.SEPARATOR);
 		startupLogger.info("Discussion groups -> " + settings.isDiscussionGroupsEnabled());
 
 		startupLogger.info(Constant.SEPARATOR);

@@ -13,6 +13,9 @@ import org.apache.wicket.model.Model;
 import org.apache.wicket.model.PropertyModel;
 
 import io.demo.model.User;
+import io.demo.model.catalog.Materia;
+import io.demo.service.JudicialCatalogService;
+import io.demo.service.ServiceLocator;
 import io.demo.web.event.DateRangeEvent;
 import io.demo.web.event.OrderOptionEvent;
 import io.demo.web.event.QueryAnalysisEvent;
@@ -41,7 +44,7 @@ public class ToolbarResults extends ModelPanel<User> {
 	/** null means "TODOS" */
 	private QueryLevelOption queryLevelOption = null;
 	private DateRange dateRange = DateRange.getDefault();
-	private SubjectOption subjectOption = SubjectOption.getDefault();
+	private Materia subjectOption = Materia.getDefault();
 	private TotalOption totalOption = TotalOption.getDefault();
 	private ReasoningEffortOption reasoningEffortOption = ReasoningEffortOption.getDefault();
 
@@ -80,11 +83,11 @@ public class ToolbarResults extends ModelPanel<User> {
 		return this.dateRange;
 	}
 
-	public void setSubjectOption(SubjectOption option) {
+	public void setSubjectOption(Materia option) {
 		this.subjectOption = option;
 	}
 
-	public SubjectOption getSubjectOption() {
+	public Materia getSubjectOption() {
 		return this.subjectOption;
 	}
 
@@ -137,6 +140,8 @@ public class ToolbarResults extends ModelPanel<User> {
 		});
 		container.add(order);
 
+		
+		
 		// query level selector; a null selection means "TODOS" (default)
 		DropDownChoice<QueryLevelOption> queryLevel = new DropDownChoice<QueryLevelOption>("querylevel", new PropertyModel<QueryLevelOption>(this, "queryLevelOption"), Arrays.asList(QueryLevelOption.values()),
 				new ChoiceRenderer<QueryLevelOption>("label")) {
@@ -157,7 +162,10 @@ public class ToolbarResults extends ModelPanel<User> {
 			}
 		});
 		container.add(queryLevel);
+		 
 
+		
+		/**
 		// date range selector (read-only: value comes from the SearchForm)
 		DropDownChoice<DateRange> dates = new DropDownChoice<DateRange>("daterange", new PropertyModel<DateRange>(this, "dateRange"), Arrays.asList(DateRange.values()), new ChoiceRenderer<DateRange>("label")) {
 			private static final long serialVersionUID = 1L;
@@ -170,7 +178,10 @@ public class ToolbarResults extends ModelPanel<User> {
 		container.add(dates);
 
 		// subject selector (read-only: value comes from the SearchForm)
-		DropDownChoice<SubjectOption> subject = new DropDownChoice<SubjectOption>("subject", new PropertyModel<SubjectOption>(this, "subjectOption"), Arrays.asList(SubjectOption.values()), new ChoiceRenderer<SubjectOption>("label")) {
+		java.util.List<Materia> materias = new java.util.ArrayList<>(((JudicialCatalogService) ServiceLocator.getInstance().getBean(JudicialCatalogService.class)).getMaterias());
+		if (subjectOption != null && !materias.contains(subjectOption))
+			materias.add(subjectOption);
+		DropDownChoice<Materia> subject = new DropDownChoice<Materia>("subject", new PropertyModel<Materia>(this, "subjectOption"), materias, new ChoiceRenderer<Materia>("label")) {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -191,7 +202,8 @@ public class ToolbarResults extends ModelPanel<User> {
 			}
 		};
 		container.add(reasoning);
-
+		 */
+		
 		// "Análisis" button: fires the QueryAnalysisEvent so the ResultsPanel
 		// displays the general analysis of the query
 		/**container.add(new org.apache.wicket.ajax.markup.html.AjaxLink<Void>("analysis") {

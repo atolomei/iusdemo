@@ -50,9 +50,34 @@ public class Query extends DemoDBObject {
 	@Column(name = "dateRangeOption")
 	int dateRangeOption = 0;
 
-	/** ordinal of the SubjectOption selected in the toolbar */
+	/**
+	 * key of the DateRange selected in the toolbar (see DateRange.getKey()); null
+	 * in old rows, which only have the legacy ordinal in dateRangeOption
+	 */
+	@Column(name = "daterangekey", length = 8)
+	String dateRangeKey;
+
+	/** the DateRange of the query: by key, or by legacy ordinal for old rows */
+	public DateRange resolveDateRange() {
+		if (dateRangeKey != null && !dateRangeKey.isBlank())
+			return DateRange.fromKey(dateRangeKey);
+		return DateRange.fromOrdinal(dateRangeOption);
+	}
+
+	/**
+	 * legacy (ordinal of the old SubjectOption enum), no longer used: old rows are
+	 * treated as "Todos". Kept so the existing column is still filled.
+	 */
 	@Column(name = "subjectOption")
 	int subjectOption = 0;
+
+	/** id of the Materia selected in the toolbar; null -> "Todos" */
+	@Column(name = "subjectid", length = 32)
+	String subjectId;
+
+	/** id of the Juez selected in the search form; null -> "Todos" */
+	@Column(name = "juezid", length = 32)
+	String juezId;
 
 	/** ordinal of the DateRange selected in the toolbar */
 	@Column(name = "reasoningEffortOption")
@@ -104,7 +129,7 @@ public class Query extends DemoDBObject {
 		if (getQuery() != null) {
 			str.append(getQuery());
 		}
- 			str.append(" - " + DateRange.fromOrdinal(getDateRangeOption()).getLabel());
+ 			str.append(" - " + resolveDateRange().getLabel());
 		 
 		return str.toString();
 	}

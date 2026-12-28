@@ -16,7 +16,7 @@
 
 				<div class="row">
 					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-5 mb-0">
-						<h1 class="d-inline" wicket:id="title"></h1>
+						<h1 class="d-inline" style="text-transform: none; font-size: 2em;" wicket:id="title"></h1>
 					</div>
 				</div>
 
@@ -39,6 +39,14 @@
 				</div>
 
 				<div class="row">
+					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-2 mb-0">
+						<div wicket:id="postForm">
+							<div wicket:id="form"></div>
+						</div>
+					</div>
+				</div>
+
+				<div class="row">
 					<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4 mb-0  ">
 						<h3>Consulta</h3>
 					</div>
@@ -57,7 +65,6 @@
 				</div>
 
 				<div wicket:id="responsesContainer">
-
 					<div class="row">
 						<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-4 mb-0 ">
 							<h3 style="display: inline-block" wicket:id="responsesTitle"></h3>
@@ -69,7 +76,14 @@
 						<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 mt-2 mb-3">
 							<div wicket:id="responses" class="card mb-3">
 								<div class="card-body">
+
+									<!-- div class="d-flex justify-content-end"><div wicket:id="menu"></div>
+									</div-->
+
 									<div wicket:id="body"></div>
+									<div class="mt-2" wicket:id="responseForm">
+										<div wicket:id="form"></div>
+									</div>
 									<div wicket:id="social"></div>
 								</div>
 							</div>

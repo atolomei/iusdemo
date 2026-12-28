@@ -142,7 +142,10 @@ public final class AteneoFixtures {
 		}
 	}
 
-	/** resolves the group index by name (case-insensitive); falls back to round-robin when missing/unknown */
+	/**
+	 * resolves the group index by name (case-insensitive); falls back to
+	 * round-robin when missing/unknown
+	 */
 	private int groupIndex(String name, int fallbackIndex) {
 		if (name != null) {
 			for (int g = 0; g < GROUP_NAMES.length; g++)
@@ -217,8 +220,7 @@ public final class AteneoFixtures {
 
 	private void addBody(DiscussionPost post) {
 		String id = post.getKbeeid() + "-body";
-		post.getResources().add(new DiscussionResource(id, post.getKbeeid() + ".md", "text/markdown", "mock://ateneo/resources/" + id,
-				(long) post.getMarkdown().getBytes(StandardCharsets.UTF_8).length, ResourceRole.BODY));
+		post.getResources().add(new DiscussionResource(id, post.getKbeeid() + ".md", "text/markdown", "mock://ateneo/resources/" + id, (long) post.getMarkdown().getBytes(StandardCharsets.UTF_8).length, ResourceRole.BODY));
 	}
 
 	private void attach(DiscussionPost post, String fileName, String contentType, long size) {

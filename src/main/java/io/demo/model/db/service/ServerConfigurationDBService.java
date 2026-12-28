@@ -66,6 +66,7 @@ public class ServerConfigurationDBService extends DBService<ServerConfiguration,
 						copy.setOrganization(c.getOrganization());
 						copy.setReasoningEffortDefault(c.getReasoningEffortDefault());
 						copy.setDateRangeDefault(c.getDateRangeDefault());
+						copy.setSearchTypeDefault(c.getSearchTypeDefault());
 						copy.setUseExternalUrl(c.getUseExternalUrl());
 						copy.setShowResumen(c.getShowResumen());
 						copy.setShowInformacion(c.getShowInformacion());
@@ -137,13 +138,13 @@ public class ServerConfigurationDBService extends DBService<ServerConfiguration,
 	@Transactional
 	public ServerConfiguration saveConfiguration(String name, String organization, String tagline, String analytics, String matomo,
 			User user) {
-		return saveConfiguration(name, organization, tagline, analytics, matomo, null, user, null);
+		return saveConfiguration(name, organization, tagline, analytics, matomo, null, user, null, null);
 	}
 
 	/** Creates or updates the single configuration row, including the flags. */
 	@Transactional
 	public ServerConfiguration saveConfiguration(String name, String organization, String tagline, String analytics, String matomo,String defaultPassword,
-			User user, ServerConfiguration flags) {
+			User user, ServerConfiguration flags, String llmDefault) {
 
 		ServerConfiguration c = getConfiguration().orElse(null);
 		OffsetDateTime now = OffsetDateTime.now();
@@ -153,7 +154,8 @@ public class ServerConfigurationDBService extends DBService<ServerConfiguration,
 			c.setCreated(now);
 			c.setState(ObjectState.PUBLISHED);
 		}
-
+		
+		c.setLlmDefault(llmDefault!=null ? llmDefault : "qwen");
 		
 		c.setDefaultPassword(defaultPassword);
 		c.setOrganization(organization);

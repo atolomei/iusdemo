@@ -12,6 +12,8 @@ public class DiscussionResponse extends DiscussionPost {
 	private String discussionGroupId;
 	/** optional: id of another response of the same discussion */
 	private String replyToId;
+	/** not null -> an admin marked the response as not appropriate; its text is replaced by this cause */
+	private String inappropriateCause;
 
 	public DiscussionResponse copy() {
 		DiscussionResponse r = new DiscussionResponse();
@@ -19,6 +21,7 @@ public class DiscussionResponse extends DiscussionPost {
 		r.discussionId = discussionId;
 		r.discussionGroupId = discussionGroupId;
 		r.replyToId = replyToId;
+		r.inappropriateCause = inappropriateCause;
 		return r;
 	}
 }

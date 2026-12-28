@@ -46,6 +46,8 @@ public class Icons {
  
 	
 	
+	public static final String Settings = "fal fa-gear";
+
 	public static final String Role = "fa-duotone fa-id-badge";
 
 	 

@@ -4,7 +4,8 @@ import org.apache.wicket.ajax.AjaxRequestTarget;
 
 import io.demo.results.DateRange;
 import io.demo.results.ReasoningEffortOption;
-import io.demo.results.SubjectOption;
+import io.demo.model.catalog.Juez;
+import io.demo.model.catalog.Materia;
 import io.wktui.event.SimpleAjaxWicketEvent;
 
 /**
@@ -17,18 +18,20 @@ public class SearchEvent extends SimpleAjaxWicketEvent {
 	private final String searchText;
 
 	private final DateRange dateRange;
-	private final SubjectOption subjectOption;
+	private final Materia subjectOption;
+	private final Juez juez;
 	private final ReasoningEffortOption reasoningEffortOption;
 
 	public SearchEvent(String searchText, AjaxRequestTarget target) {
-		this(searchText, null, null, null, target);
+		this(searchText, null, null, null, null, target);
 	}
 
-	public SearchEvent(String searchText, DateRange dateRange, SubjectOption subjectOption, ReasoningEffortOption reasoningEffortOption, AjaxRequestTarget target) {
+	public SearchEvent(String searchText, DateRange dateRange, Materia subjectOption, Juez juez, ReasoningEffortOption reasoningEffortOption, AjaxRequestTarget target) {
 		super(null, target, null);
 		this.searchText = searchText;
 		this.dateRange = dateRange;
 		this.subjectOption = subjectOption;
+		this.juez = juez;
 		this.reasoningEffortOption = reasoningEffortOption;
 	}
 
@@ -40,7 +43,11 @@ public class SearchEvent extends SimpleAjaxWicketEvent {
 		return this.dateRange;
 	}
 
-	public SubjectOption getSubjectOption() {
+	public Juez getJuez() {
+		return this.juez;
+	}
+
+	public Materia getSubjectOption() {
 		return this.subjectOption;
 	}
 

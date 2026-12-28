@@ -274,6 +274,58 @@ public class MockDiscussionDataService implements DiscussionDataService {
 	}
 
 	@Override
+	public synchronized void deleteDiscussion(String discussionId) {
+		Discussion d = discussionId == null ? null : discussions.remove(discussionId);
+		if (d == null)
+			throw new NoSuchElementException("Discussion not found -> " + discussionId);
+		responses.values().removeIf(r -> discussionId.equals(r.getDiscussionId()));
+	}
+
+	@Override
+	public synchronized void deleteResponse(String responseId) {
+		DiscussionResponse r = responseId == null ? null : responses.remove(responseId);
+		if (r == null)
+			throw new NoSuchElementException("Response not found -> " + responseId);
+		Discussion d = discussions.get(r.getDiscussionId());
+		if (d != null)
+			d.getResponses().removeIf(x -> responseId.equals(x.getKbeeid()));
+	}
+
+	@Override
+	public synchronized Discussion markDuplicate(String discussionId, String cause) {
+		Discussion d = discussionId == null ? null : discussions.get(discussionId);
+		if (d == null)
+			throw new NoSuchElementException("Discussion not found -> " + discussionId);
+		d.setStatus(DiscussionStatus.CLOSED);
+		d.setCloseReason(io.demo.discussion.model.DiscussionCloseReason.DUPLICATE);
+		d.setClosedAt(OffsetDateTime.now());
+		d.setDuplicateCause(cause);
+		return d.copy(true);
+	}
+
+	@Override
+	public synchronized DiscussionResponse markResponseNotAppropriate(String responseId, String cause) {
+		DiscussionResponse r = responseId == null ? null : responses.get(responseId);
+		if (r == null)
+			throw new NoSuchElementException("Response not found -> " + responseId);
+		r.setInappropriateCause(cause == null || cause.isBlank() ? "-" : cause);
+		Discussion d = discussions.get(r.getDiscussionId());
+		if (d != null)
+			d.getResponses().stream().filter(x -> responseId.equals(x.getKbeeid())).forEach(x -> x.setInappropriateCause(r.getInappropriateCause()));
+		return r.copy();
+	}
+
+	@Override
+	public void reportDiscussion(String discussionId, DiscussionUser reporter, String cause) {
+		// mock: nothing to notify
+	}
+
+	@Override
+	public void reportResponse(String responseId, DiscussionUser reporter, String cause) {
+		// mock: nothing to notify
+	}
+
+	@Override
 	public synchronized Set<String> getDiscussionIdsWithResponsesBy(String userId) {
 		Set<String> ids = new java.util.LinkedHashSet<>();
 		if (userId == null)
@@ -301,5 +353,59 @@ public class MockDiscussionDataService implements DiscussionDataService {
 		if (g == null)
 			throw new NoSuchElementException("Group not found -> " + groupId);
 		return g;
+	}
+
+	@Override
+	public synchronized List<Discussion> findDiscussions(DiscussionQuery query, long offset, long limit) {
+		return matching(query).stream().skip(Math.max(0, offset)).limit(Math.max(0, limit)).map(d -> d.copy(false)).toList();
+	}
+
+	@Override
+	public synchronized long countDiscussions(DiscussionQuery query) {
+		return matching(query).size();
+	}
+
+	/** filtered and sorted (not copies) */
+	private List<Discussion> matching(DiscussionQuery q) {
+		if (q == null || q.getGroupIds().isEmpty())
+			return List.of();
+		Set<String> groupIds = Set.copyOf(q.getGroupIds());
+		final String s = q.hasSearch() ? q.getSearch().trim().toLowerCase(java.util.Locale.ROOT) : null;
+		final String userId = q.getUserId();
+		final Set<String> responded = q.getMyContent() == DiscussionQuery.MyContent.MY_RESPONSES ? getDiscussionIdsWithResponsesBy(userId) : Set.of();
+
+		Comparator<Discussion> c;
+		switch (q.getSort()) {
+		case DATE_CREATED:
+			c = Comparator.comparing(Discussion::getCreatedAt, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed();
+			break;
+		case MOST_RESPONSES:
+			c = Comparator.comparingInt(Discussion::getResponseCount).reversed();
+			break;
+		case MOST_VOTES:
+			c = Comparator.comparingInt(Discussion::getUpvotes).reversed();
+			break;
+		case LATEST_ACTIVITY:
+		default:
+			c = Comparator.comparing(Discussion::getLastActivityAt, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed();
+			break;
+		}
+		c = c.thenComparing(Discussion::getKbeeid);
+
+		return discussions.values().stream().filter(d -> d.getGroup() != null && groupIds.contains(d.getGroup().getKbeeid()))
+				.filter(d -> s == null || (d.getTitle() != null && d.getTitle().toLowerCase(java.util.Locale.ROOT).contains(s)))
+				.filter(d -> q.getStatus() == DiscussionQuery.StatusFilter.ALL || d.getStatus() == DiscussionStatus.valueOf(q.getStatus().name()))
+				.filter(d -> {
+					switch (q.getMyContent()) {
+					case MY_POSTS:
+						return userId != null && d.getAuthor() != null && userId.equals(d.getAuthor().getKbeeid());
+					case MY_RESPONSES:
+						return responded.contains(d.getKbeeid());
+					case MY_STARRED:
+						return false; // mock: no upvote data
+					default:
+						return true;
+					}
+				}).sorted(c).toList();
 	}
 }

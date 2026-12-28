@@ -125,7 +125,7 @@ public class RegressionTestService extends BaseService {
 			OffsetDateTime endDate = null;
 			
 			
-			results = this.legalSearchService.search(query, startDate, null, null, null, SESSION_ID, false, null, null, effort);
+			results = this.legalSearchService.search(query, startDate, null, null, null, SESSION_ID, false, null, null, effort).getResults();
 		} catch (Exception e) {
 			logger.error(e);
 			double secs = (System.nanoTime() - start) / 1_000_000_000.0;

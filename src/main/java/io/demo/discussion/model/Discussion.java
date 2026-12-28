@@ -18,6 +18,8 @@ public class Discussion extends DiscussionPost {
 	private OffsetDateTime closedAt;
 	private OffsetDateTime lastActivityAt;
 	private String duplicateOfId;
+	/** cause entered when the discussion was marked as duplicate */
+	private String duplicateCause;
 	private List<DiscussionResponse> responses = new ArrayList<>();
 	/** total number of responses (also available when the responses are not copied) */
 	private int responseCount;
@@ -37,6 +39,7 @@ public class Discussion extends DiscussionPost {
 		d.closedAt = closedAt;
 		d.lastActivityAt = lastActivityAt;
 		d.duplicateOfId = duplicateOfId;
+		d.duplicateCause = duplicateCause;
 		d.responseCount = responses.size();
 		if (detail)
 			responses.forEach(r -> d.responses.add(r.copy()));

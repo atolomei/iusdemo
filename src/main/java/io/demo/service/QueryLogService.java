@@ -21,6 +21,7 @@ import io.demo.model.Query;
 import io.demo.model.RAGSentencia;
 import io.demo.model.User;
 import io.demo.model.db.service.QueryDBService;
+import io.demo.service.rag.QueryResponse;
 import io.demo.service.rag.RAGConverter;
 import io.demo.service.rag.RagResponse;
 import jakarta.annotation.PostConstruct;
@@ -50,7 +51,7 @@ public class QueryLogService extends BaseService {
 
 	/** In-memory performance layer over the database log. */
 	@JsonIgnore
-	private Cache<String, List<RAGSentencia>> cache;
+	private Cache<String, QueryResponse> cache;
 
 	/** Jackson mapper used to deserialize the {@code results} JSON column. */
 	@JsonIgnore
@@ -79,7 +80,7 @@ public class QueryLogService extends BaseService {
 	 */
 	public Query log(String queryText, String resultsJson, long durationMillisecs, User user, String sessionId) {
 		return log(queryText, resultsJson, durationMillisecs, user, sessionId,
-				io.demo.results.DateRange.getDefault(), io.demo.results.SubjectOption.getDefault(),
+				io.demo.results.DateRange.getDefault(), io.demo.model.catalog.Materia.getDefault(),
 				io.demo.results.ReasoningEffortOption.getDefault());
 	}
 
@@ -94,18 +95,25 @@ public class QueryLogService extends BaseService {
 	 * @param reasoningEffortOption selected reasoning effort (null -> default)
 	 */
 	public Query log(String queryText, String resultsJson, long durationMillisecs, User user, String sessionId,
-			io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption,
+			io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption,
 			io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 		return log(queryText, resultsJson, null, durationMillisecs, user, sessionId, dateRange, subjectOption, reasoningEffortOption);
 	}
 
 	/**
-	 * Same as {@link #log(String, String, long, User, String, io.demo.results.DateRange, io.demo.results.SubjectOption, io.demo.results.ReasoningEffortOption)},
+	 * Same as {@link #log(String, String, long, User, String, io.demo.results.DateRange, io.demo.model.catalog.Materia, io.demo.results.ReasoningEffortOption)},
 	 * but also stores the server's id of the query ({@code serverId}), received
 	 * from the Kbee RAG Server in the {@code RagResponse}.
 	 */
 	public Query log(String queryText, String resultsJson, String serverId, long durationMillisecs, User user, String sessionId,
-			io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption,
+			io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption,
+			io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+		return log(queryText, resultsJson, serverId, durationMillisecs, user, sessionId, dateRange, subjectOption, null, reasoningEffortOption);
+	}
+
+	/** Same as above, also logging the selected {@code juez} (null -> "Todos"). */
+	public Query log(String queryText, String resultsJson, String serverId, long durationMillisecs, User user, String sessionId,
+			io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption, io.demo.model.catalog.Juez juez,
 			io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 		try {
 			Query query = new Query();
@@ -123,13 +131,18 @@ public class QueryLogService extends BaseService {
 			io.demo.results.ReasoningEffortOption effort =
 					(reasoningEffortOption != null ? reasoningEffortOption : io.demo.results.ReasoningEffortOption.getDefault());
 
-			query.setDateRangeOption((dateRange != null ? dateRange : io.demo.results.DateRange.getDefault()).ordinal());
-			query.setSubjectOption((subjectOption != null ? subjectOption : io.demo.results.SubjectOption.getDefault()).ordinal());
+			io.demo.results.DateRange dr = (dateRange != null ? dateRange : io.demo.results.DateRange.getDefault());
+			query.setDateRangeOption(dr.ordinal()); // legacy
+			query.setDateRangeKey(dr.getKey());
+			// legacy ordinal column: 0 ("Todos")
+			query.setSubjectOption(0);
+			query.setSubjectId(subjectOption != null && !subjectOption.isTodos() ? subjectOption.getId() : null);
+			query.setJuezId(juez != null && !juez.isTodos() ? juez.getId() : null);
 			query.setTotalOption(effort.getTopK());
 			query.setReasoningEffortOption(effort.ordinal());
 
 			// identity key of the query: text + date range + subject + reasoning effort
-			query.setQueryKey(queryKey(queryText, dateRange, subjectOption, reasoningEffortOption));
+			query.setQueryKey(queryKey(queryText, dateRange, subjectOption, juez, reasoningEffortOption));
 
 			return queryDBService.save(query);
 
@@ -144,13 +157,13 @@ public class QueryLogService extends BaseService {
 	 * in-memory cache and then in the database log (only entries logged within
 	 * the cache duration are considered valid).
 	 */
-	public Optional<List<RAGSentencia>> get(String query) {
+	public Optional<QueryResponse> get(String query) {
 		if (query == null)
 			return Optional.empty();
 
 		String key = key(query);
 
-		List<RAGSentencia> cached = getCache().getIfPresent(key);
+		QueryResponse cached = getCache().getIfPresent(key);
 		if (cached != null)
 			return Optional.of(cached);
 
@@ -171,7 +184,7 @@ public class QueryLogService extends BaseService {
 			if (response.isEmpty())
 				return Optional.empty();
 
-			List<RAGSentencia> result = new RAGConverter(response.get()).convert();
+			QueryResponse result = new RAGConverter(response.get()).toQueryResponse();
 
 			getCache().put(key, result);
 			return Optional.of(result);
@@ -203,7 +216,7 @@ public class QueryLogService extends BaseService {
 	}
 
 	/** Stores the result of a query in the in-memory cache. */
-	public void put(String query, List<RAGSentencia> result) {
+	public void put(String query, QueryResponse result) {
 		if (query == null || result == null)
 			return;
 		getCache().put(key(query), result);
@@ -213,11 +226,17 @@ public class QueryLogService extends BaseService {
 	 * Stores the result of a query in the in-memory cache, keyed by the full
 	 * query identity (text + date range + subject + reasoning effort).
 	 */
-	public void put(String query, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption,
-			io.demo.results.ReasoningEffortOption reasoningEffortOption, List<RAGSentencia> result) {
+	public void put(String query, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption,
+			io.demo.results.ReasoningEffortOption reasoningEffortOption, QueryResponse result) {
+		put(query, dateRange, subjectOption, null, reasoningEffortOption, result);
+	}
+
+	/** Same as above, keyed also by the selected {@code juez}. */
+	public void put(String query, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption, io.demo.model.catalog.Juez juez,
+			io.demo.results.ReasoningEffortOption reasoningEffortOption, QueryResponse result) {
 		if (query == null || result == null)
 			return;
-		getCache().put(queryKey(query, dateRange, subjectOption, reasoningEffortOption), result);
+		getCache().put(queryKey(query, dateRange, subjectOption, juez, reasoningEffortOption), result);
 	}
 
 	/**
@@ -226,14 +245,20 @@ public class QueryLogService extends BaseService {
 	 * cache and then in the database log (by {@code query_key}, only entries
 	 * logged within the cache duration are considered valid).
 	 */
-	public Optional<List<RAGSentencia>> get(String query, io.demo.results.DateRange dateRange,
-			io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+	public Optional<QueryResponse> get(String query, io.demo.results.DateRange dateRange,
+			io.demo.model.catalog.Materia subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+		return get(query, dateRange, subjectOption, null, reasoningEffortOption);
+	}
+
+	/** Same as above, keyed also by the selected {@code juez}. */
+	public Optional<QueryResponse> get(String query, io.demo.results.DateRange dateRange,
+			io.demo.model.catalog.Materia subjectOption, io.demo.model.catalog.Juez juez, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 		if (query == null)
 			return Optional.empty();
 
-		String key = queryKey(query, dateRange, subjectOption, reasoningEffortOption);
+		String key = queryKey(query, dateRange, subjectOption, juez, reasoningEffortOption);
 
-		List<RAGSentencia> cached = getCache().getIfPresent(key);
+		QueryResponse cached = getCache().getIfPresent(key);
 		if (cached != null)
 			return Optional.of(cached);
 
@@ -252,7 +277,7 @@ public class QueryLogService extends BaseService {
 			if (response.isEmpty())
 				return Optional.empty();
 
-			List<RAGSentencia> result = new RAGConverter(response.get()).convert();
+			QueryResponse result = new RAGConverter(response.get()).toQueryResponse();
 
 			getCache().put(key, result);
 			return Optional.of(result);
@@ -270,16 +295,28 @@ public class QueryLogService extends BaseService {
 	 * equivalent queries always produce the same key.
 	 */
 	public String queryKey(String query, io.demo.results.DateRange dateRange,
-			io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+			io.demo.model.catalog.Materia subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+		return queryKey(query, dateRange, subjectOption, null, reasoningEffortOption);
+	}
+
+	/**
+	 * Same as above, including the selected {@code juez}. When subject and judge
+	 * are "Todos" the key is identical to the legacy key (subject TODOS), so
+	 * existing rows still match.
+	 */
+	public String queryKey(String query, io.demo.results.DateRange dateRange,
+			io.demo.model.catalog.Materia subjectOption, io.demo.model.catalog.Juez juez, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 
 		io.demo.results.DateRange dr = (dateRange != null) ? dateRange : io.demo.results.DateRange.getDefault();
-		io.demo.results.SubjectOption so = (subjectOption != null) ? subjectOption : io.demo.results.SubjectOption.getDefault();
+		io.demo.model.catalog.Materia so = (subjectOption != null) ? subjectOption : io.demo.model.catalog.Materia.getDefault();
+		io.demo.model.catalog.Juez jz = (juez != null) ? juez : io.demo.model.catalog.Juez.getDefault();
 		io.demo.results.ReasoningEffortOption re = (reasoningEffortOption != null) ? reasoningEffortOption
 				: io.demo.results.ReasoningEffortOption.getDefault();
 
 		String canonical = query.toLowerCase().trim().replaceAll("\\s+", " ")
 				+ "|" + dr.name()
-				+ "|" + so.name()
+				+ "|" + (so.isTodos() ? "TODOS" : "M" + so.getId())
+				+ (jz.isTodos() ? "" : "|J" + jz.getId())
 				+ "|" + re.name();
 
 		return sha256(canonical);
@@ -317,7 +354,7 @@ public class QueryLogService extends BaseService {
 		}
 	}
 
-	private Cache<String, List<RAGSentencia>> getCache() {
+	private Cache<String, QueryResponse> getCache() {
 		return this.cache;
 	}
 

@@ -54,6 +54,10 @@ public abstract class AbstractReportPanel extends BasePanel {
 		return (StatDBService) ServiceLocator.getInstance().getBean(StatDBService.class);
 	}
 
+	protected io.demo.model.db.service.TokenUsageDBService getTokenUsageDBService() {
+		return (io.demo.model.db.service.TokenUsageDBService) ServiceLocator.getInstance().getBean(io.demo.model.db.service.TokenUsageDBService.class);
+	}
+
 	protected DateTimeService getDateTimeService() {
 		return (DateTimeService) ServiceLocator.getInstance().getBean(DateTimeService.class);
 	}

@@ -62,9 +62,9 @@ public class FalloResumenPanel extends DemoModelPanel<Sentencia> implements  Fal
 		for (int i = 0; i < 3; i++) {
 			
 			if (i > 0)
-				sb.append("<h4 class=\"mt-5\">").append(TITLES[i]).append("</h4>");
-			else
 				sb.append("<h4 class=\"mt-3\">").append(TITLES[i]).append("</h4>");
+			else
+				sb.append("<h4 class=\"mt-2\">").append(TITLES[i]).append("</h4>");
 				
 			sb.append(paragraphs.get(i));
 		}

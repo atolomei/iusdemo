@@ -18,6 +18,8 @@ import org.apache.wicket.request.resource.CssResourceReference;
 import org.apache.wicket.request.resource.JavaScriptResourceReference;
 import org.apache.wicket.request.resource.ResourceReference;
 
+import wktui.base.InvisiblePanel;
+
 /**
  * Reusable Markdown editor (Milkdown/Crepe) bound to an {@code IModel<String>}.
  * <p>
@@ -39,6 +41,18 @@ public class MarkdownEditorPanel extends FormComponentPanel<String> {
 
 	private static final long serialVersionUID = 1L;
 
+	private WebMarkupContainer menu;
+	
+	
+	public void setMenu(WebMarkupContainer menu) {
+		this.menu = menu;
+	}
+	
+	public WebMarkupContainer getMenu() {
+		return menu;
+	}
+	
+	
 	public static final ResourceReference JS = new JavaScriptResourceReference(MarkdownEditorPanel.class,
 			"res/kbee-markdown-editor.js");
 
@@ -64,8 +78,35 @@ public class MarkdownEditorPanel extends FormComponentPanel<String> {
 		super.onInitialize();
 		add(AttributeAppender.append("class", "kbee-md-editor"));
 		add(new WebMarkupContainer("modeToolbar").setVisible(settings.isModeToolbar() && settings.getHeader() == null));
-		add(new Label("header", settings.getHeader() == null ? "" : settings.getHeader())
-				.setVisible(settings.getHeader() != null));
+	
+		
+		boolean structured = settings.hasHeaderUser();
+		WebMarkupContainer header = new WebMarkupContainer("header");
+		header.setVisible(structured || settings.getHeader() != null);
+		header.add(AttributeAppender.append("class", structured ? "kbee-md-header-user" : ""));
+		header.add(new org.apache.wicket.markup.html.image.Image("headerImage",
+				io.demo.web.panel.UserGlobalTopPanel.avatarFor(settings.getHeaderAvatarKey())).setVisible(structured));
+		WebMarkupContainer textBlock = new WebMarkupContainer("headerTextBlock");
+		textBlock.setVisible(structured);
+		textBlock.add(new Label("headerName", settings.getHeaderName()));
+		textBlock.add(new Label("headerTimestamp", settings.getHeaderTimestamp() == null ? "" : settings.getHeaderTimestamp()));
+		header.add(textBlock);
+		// fallback: single-line text
+		header.add(new Label("headerText", settings.getHeader() == null ? "" : settings.getHeader())
+				.setVisible(!structured));
+	
+		
+		if (menu != null) {
+			menu.setOutputMarkupId(true);
+			header.add(menu);
+		} else {
+			header.add(new InvisiblePanel("menu"));
+		}
+						
+		add(header);
+		
+		
+		
 		this.textarea = new TextArea<>("textarea", Model.of("")) {
 			private static final long serialVersionUID = 1L;
 

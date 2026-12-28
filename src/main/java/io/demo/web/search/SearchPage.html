@@ -1,20 +1,43 @@
 <!DOCTYPE html>
 <html xmlns:wicket="http://wicket.apache.org">
 <body>
-<wicket:extend>
-	<h1 wicket:id="pageName" class="display-5">Busqueda</h1>
+	<wicket:extend>
 
-	<div wicket:id="searchForm"></div>
 
-	<div class="row">
-		<div class="col-md-3">
-			<div wicket:id="filters"></div>
+		<!--  barra negra superior BasePage -->
+		<wicket:container wicket:id="top-panel" />
+
+		<!--  breadcrumb (left) and view mode (right) -->
+		<div class="page-header bg-light border-bottom" wicket:id="page-header"></div>
+
+
+
+
+
+		<div wicket:id="generalSearchContainer" class="row">
+			<div class="border-bottom col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12  mb-0  mt-0 pb-0 ps-3 pe-3">
+				<div wicket:id="generalSearch"></div>
+			</div>
 		</div>
-		<div class="col-md-9">
-			<div wicket:id="detail"></div>
-			<div wicket:id="results"></div>
+
+		<div class="row">
+			<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12 col-xxl-12   mt-0 mb-1">
+
+				<div class="pt-0 pb-1 ps-2 pe-2">
+					<div class="pt-0 ps-1 pe-1 pb-0 rouwnded borwder">
+						<div class="row" wicket:id="mainContainer">
+							<div wicket:id="filtersContainer"
+								class="sidepanel border-end ps-3 pe-3 pt-2 pb-2 col-md-6 col-lg-5 col-xl-4 col-xxl-3">
+								<div wicket:id="filters"></div>
+							</div>
+							<div wicket:id="resultsContainer" class="contentPanel  col-8" style="padding-left: 0px; padding-right: 0px;">
+								<div class="pt-0 pb-0 ps-0 pe-0 mb-0 mt-0" wicket:id="results"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
 		</div>
-	</div>
-</wicket:extend>
+	</wicket:extend>
 </body>
 </html>

@@ -1,5 +1,6 @@
 package io.demo.model;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.hibernate.annotations.Fetch;
@@ -40,12 +41,30 @@ public class UserPreferences extends DemoDBObject {
 	@JsonProperty("user")
 	private User luser;
 
-	@Column(name = "preferences")
-	private String preferences;
+	/** keys of {@link #getPreferences()}, also used by {@link UserSelections} */
+	public static final String LLM = "llm";
+	public static final String SEARCH_TYPE = "searchType";
+	public static final String DATE_RANGE = "dateRange";
+	public static final String MATERIA = "materia";
+	public static final String JUEZ = "juez";
+	public static final String TIPO = "tipo";
+
+	/** a missing key means "no preference" */
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "preferences", columnDefinition = "jsonb")
+	private Map<String, String> preferences = new HashMap<>();
 
 	/**
-	 * @JdbcTypeCode(SqlTypes.JSON) @Column(name = "json_data", columnDefinition =
-	 *                              "jsonb") private Map<String, String> settings;
-	 **/
+	 * ids of the 5 most recent Juez selected by the user in submitted searches,
+	 * most recent first, separated by commas
+	 */
+	@Column(name = "recentjudges")
+	private String recentJudges;
+
+	public Map<String, String> getPreferences() {
+		if (preferences == null)
+			preferences = new HashMap<>();
+		return preferences;
+	}
 
 }

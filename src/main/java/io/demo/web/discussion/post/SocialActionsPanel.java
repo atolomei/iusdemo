@@ -115,6 +115,8 @@ public class SocialActionsPanel extends BasePanel {
 			}
 		});
 
+		
+		/**
 		add(new HighlightPanel("highlight", new LoadableDetachableModel<Boolean>() {
 			private static final long serialVersionUID = 1L;
 
@@ -132,7 +134,8 @@ public class SocialActionsPanel extends BasePanel {
 				target.add(SocialActionsPanel.this);
 			}
 		});
-
+**/
+		
 		WebMarkupContainer wrapper = new WebMarkupContainer("viewersLinkWrapper");
 		wrapper.setVisible(showViewers);
 		add(wrapper);

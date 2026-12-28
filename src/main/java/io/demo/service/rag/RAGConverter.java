@@ -34,6 +34,11 @@ public class RAGConverter {
 		return this.list;
 	}
 
+	/** the converted list plus queryId, parentId and exploreMoreResults */
+	public QueryResponse toQueryResponse() {
+		return new QueryResponse(response != null ? response.queryId() : null, response != null ? response.parentId() : null, convert(), response != null ? response.exploreMoreResults() : null);
+	}
+
 	public List<RAGSentencia> getList() {
 		return convert();
 	}

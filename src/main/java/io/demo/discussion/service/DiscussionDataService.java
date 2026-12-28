@@ -95,6 +95,18 @@ public interface DiscussionDataService {
 	List<Discussion> getDiscussions(List<String> groupIds);
 
 	/**
+	 * One page of discussions (metadata only) matching the criteria, filtered and
+	 * sorted by the data source. Upvote counts are included.
+	 *
+	 * @param offset zero based index of the first result
+	 * @param limit  max number of results
+	 */
+	List<Discussion> findDiscussions(DiscussionQuery query, long offset, long limit);
+
+	/** total number of discussions matching the criteria */
+	long countDiscussions(DiscussionQuery query);
+
+	/**
 	 * creates a discussion in the group.
 	 *
 	 * @throws java.util.NoSuchElementException if the group does not exist
@@ -135,4 +147,33 @@ public interface DiscussionDataService {
 	 * Unknown ids are ignored.
 	 */
 	java.util.Set<String> getDiscussionIdsOfContents(java.util.Collection<String> contentIds);
+
+	/* ------------------------------------------------------------------ */
+	/* Moderation                                                          */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * soft delete of the discussion and of all its responses.
+	 *
+	 * @throws java.util.NoSuchElementException if the discussion does not exist
+	 */
+	void deleteDiscussion(String discussionId);
+
+	/** soft delete of a response */
+	void deleteResponse(String responseId);
+
+	/** closes the discussion with reason DUPLICATE, storing the cause */
+	Discussion markDuplicate(String discussionId, String cause);
+
+	/**
+	 * marks the response as not appropriate: its text is replaced by the cause and
+	 * the author of the response is notified.
+	 */
+	DiscussionResponse markResponseNotAppropriate(String responseId, String cause);
+
+	/** a user reports a discussion: the administrators of its group are notified */
+	void reportDiscussion(String discussionId, DiscussionUser reporter, String cause);
+
+	/** a user reports a response: the administrators of its group are notified */
+	void reportResponse(String responseId, DiscussionUser reporter, String cause);
 }

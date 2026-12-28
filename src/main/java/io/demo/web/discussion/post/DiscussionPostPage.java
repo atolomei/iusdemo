@@ -3,10 +3,14 @@ package io.demo.web.discussion.post;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 
+import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.authroles.authorization.strategies.role.annotations.AuthorizeInstantiation;
@@ -32,14 +36,30 @@ import io.demo.markdown.web.MarkdownEditorSettings;
 import io.demo.model.User;
 import io.demo.service.DTFormatter;
 import io.demo.service.DateTimeService;
+import io.demo.model.db.service.UserDBService;
 import io.demo.service.ServiceLocator;
 import io.wktui.nav.breadcrumb.BCElement;
 import io.wktui.nav.breadcrumb.BreadCrumb;
 import io.wktui.nav.breadcrumb.HREFBCElement;
+import io.wktui.nav.toolbar.ToolbarItem;
+import io.wktui.nav.toolbar.ToolbarItem.Align;
+import io.wktui.event.UIEvent;
+import io.wktui.event.WicketEventListener;
+import io.demo.model.social.entity.HighlightKind;
+import io.demo.model.social.service.ContentHighlightService;
+import io.demo.model.social.service.ContentSocialService;
+import io.demo.model.social.service.ContentUpvoteService;
+import wktui.base.InvisiblePanel;
 
 /**
  * Displays a discussion, its responses and a panel to add a response. Mounted
  * on /qi/message/${id}.
+
+	
+ *  Borrar 
+ *  Archivar 
+ *  Destacar
+ *  
  */
 @AuthorizeInstantiation({ "ROLE_USER" })
 @MountPath("/discussion/query/${id}")
@@ -66,6 +86,12 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 	private WebMarkupContainer actionsContainer;
 	private AjaxLink<Void> addResponse;
 	private DiscussionResponseEditorPanel editor;
+	private DiscussionPostStatusPanel statusPanel;
+	private WebMarkupContainer postFormContainer;
+	private SocialActionsPanel postSocial;
+	/** inline forms and social panels of the responses displayed, by response id */
+	private final Map<String, WebMarkupContainer> responseForms = new HashMap<>();
+	private final Map<String, SocialActionsPanel> responseSocials = new HashMap<>();
 
 	public DiscussionPostPage(PageParameters parameters) {
 		super(parameters);
@@ -93,7 +119,15 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 
 	@Override
 	public boolean canAccess(Optional<User> ouser) {
-		return ouser.isPresent() && ouser.get().getRole() != null;
+		
+		if (ouser.isEmpty())
+			return false;
+		
+		if (!getServerConfiguration().getDiscussionGroupsEnabled() ) {
+			return (isRoot(ouser)) || isAdmin(ouser);
+		}
+		
+		return ouser.get().getRole() != null;
 	}
 
 	@Override
@@ -102,8 +136,6 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 		Discussion d = getReadableDiscussion();
 		bc.addElement(new BCElement(d != null && d.getTitle() != null ? Model.of(d.getTitle()) : getLabel("message")));
 	}
-
-	private DiscussionPostStatusPanel statusPanel;
 
 	@Override
 	public void onInitialize() {
@@ -118,7 +150,7 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 		add(new Label("notFound", getLabel("not-found")).setVisible(discussion == null));
 
 		if (discussion == null) {
-			discussionContainer.add(new Label("title"), new Label("subtitle"), new WebMarkupContainer("status"), new WebMarkupContainer("body"), new WebMarkupContainer("postSocial"));
+			discussionContainer.add(new Label("title"), new Label("subtitle"), new WebMarkupContainer("status"), new WebMarkupContainer("body"), new WebMarkupContainer("postSocial"), new WebMarkupContainer("postForm"));
 			discussionContainer.add(new WebMarkupContainer("editContainer"));
 			discussionContainer.add(new WebMarkupContainer("responsesContainer"), new WebMarkupContainer("actionsContainer"));
 			return;
@@ -160,7 +192,14 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 		final String userKbeeId = getUserKbeeId();
 		final boolean admin = isAdmin(discussion);
 		final boolean postAuthor = isAuthor(discussion);
-		discussionContainer.add(new SocialActionsPanel("postSocial", discussion.getKbeeid(), userKbeeId, userKbeeId != null, admin, false, true, true));
+		postSocial = new SocialActionsPanel("postSocial", discussion.getKbeeid(), userKbeeId, userKbeeId != null, admin, false, true, true);
+		discussionContainer.add(postSocial);
+
+		// inline form (report / duplicate), created when the user selects the action
+		postFormContainer = new WebMarkupContainer("postForm");
+		postFormContainer.setOutputMarkupId(true);
+		postFormContainer.add(new InvisiblePanel("form"));
+		discussionContainer.add(postFormContainer);
 
 		// edit: only the author, only while there are no responses
 		WebMarkupContainer editContainer = new WebMarkupContainer("editContainer");
@@ -214,26 +253,32 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 				DiscussionResponse r = item.getModelObject();
 				Optional<User> su = getSessionUser();
 				String who = r.getAuthor() != null && r.getAuthor().getDisplayName() != null ? r.getAuthor().getDisplayName() : "";
-				
-				
 
-				Locale locale =  su.map(User::getLocale).orElse(Locale.getDefault());
-				ZoneId zi = ZoneId.of(su.map(User::getZoneId).orElse(ZoneId.systemDefault().getId() ));
+				Locale locale = su.map(User::getLocale).orElse(Locale.getDefault());
+				ZoneId zi = ZoneId.of(su.map(User::getZoneId).orElse(ZoneId.systemDefault().getId()));
 				ZonedDateTime zdate = r.getCreatedAt() == null ? null : r.getCreatedAt().atZoneSameInstant(zi);
-				
-				
-				String elapsed=getDateTimeService().timeElapsed(zdate, zi, locale, DateTimeService.DATE_COLlOQUIAL_AGO, null);
-			
-			//	String ts = r.getCreatedAt() == null ? "" : (getDateTimeService().format(r.getCreatedAt(), su.map(User::getZoneId).orElse(null), su.map(User::getLocale).orElse(null), DTFormatter.Day_of_week_day_of_year_hh_mm) +
-			//		" ( + " +	elapsed + " ) ");
-				
-			
-				String ts=elapsed;
-				
-				
+
+				String elapsed = getDateTimeService().timeElapsed(zdate, zi, locale, DateTimeService.DATE_COLlOQUIAL_AGO, null);
+
+				String ts = elapsed;
+
 				String header = who.isEmpty() ? ts : (ts.isEmpty() ? who : who + " - " + ts);
-				item.add(readOnlyEditor("body", r.getMarkdown(), header.isEmpty() ? " " : header));
-				item.add(new SocialActionsPanel("social", r.getKbeeid(), userKbeeId, userKbeeId != null, admin, postAuthor, true, true));
+				// a response marked as not appropriate shows the cause instead of its text
+				String text = (r.getInappropriateCause() != null && !r.getInappropriateCause().isBlank()) ? "_Marcado como no apropiado:_ " + r.getInappropriateCause() : r.getMarkdown();
+				
+				 boolean ownResponse = sameUser(r.getAuthor(), userKbeeId);
+				//item.add(new DiscussionResponseDropDownMenu("menu", Model.of(r), userKbeeId, admin, admin || ownResponse));
+
+				WebMarkupContainer form = new WebMarkupContainer("responseForm");
+				form.setOutputMarkupId(true);
+				form.add(new InvisiblePanel("form"));
+				item.add(form);
+				responseForms.put(r.getKbeeid(), form);
+
+				item.add(readOnlyEditor("body", text, header.isEmpty() ? " " : header, r.getAuthor(), ts,  ownResponse, r, userKbeeId, admin));
+				SocialActionsPanel social = new SocialActionsPanel("social", r.getKbeeid(), userKbeeId, userKbeeId != null, admin, postAuthor, true, true);
+				item.add(social);
+				responseSocials.put(r.getKbeeid(), social);
 			}
 		});
 
@@ -284,6 +329,253 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 		actionsContainer.add(editor);
 
 		updateActions();
+	}
+
+	@Override
+	protected List<ToolbarItem> getHeaderRightItems() {
+		List<ToolbarItem> items = new ArrayList<ToolbarItem>();
+		Discussion d = getReadableDiscussion();
+		if (d != null) {
+			boolean mod = isAdmin(d);
+			items.add(new DiscussionPostDropDownMenu("item", discussionModel, getUserKbeeId(), mod, mod || isAuthor(d), Align.TOP_RIGHT));
+		}
+		return items;
+	}
+
+	@Override
+	protected void addListeners() {
+
+		add(new WicketEventListener<DiscussionPostActionEvent>() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void onEvent(DiscussionPostActionEvent event) {
+				onPostAction(event.getAction(), event.getTarget());
+			}
+
+			@Override
+			public boolean handle(UIEvent event) {
+				return event instanceof DiscussionPostActionEvent;
+			}
+		});
+
+		add(new WicketEventListener<DiscussionResponseActionEvent>() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void onEvent(DiscussionResponseActionEvent event) {
+				onResponseAction(event.getAction(), event.getResponseId(), event.getTarget());
+			}
+
+			@Override
+			public boolean handle(UIEvent event) {
+				return event instanceof DiscussionResponseActionEvent;
+			}
+		});
+	}
+
+	/* ---------------------------- post actions ---------------------------- */
+
+	/** permissions are checked again here: the event is only a request */
+	private void onPostAction(DiscussionPostActionEvent.Action action, AjaxRequestTarget target) {
+		Discussion d = getReadableDiscussion();
+		if (d == null)
+			return;
+		final boolean mod = isAdmin(d);
+		final String userId = getUserKbeeId();
+
+		switch (action) {
+		case TOGGLE_STATUS:
+			if (!mod)
+				return;
+			getDiscussionGroupsDataService().setDiscussionStatus(discussionId, d.getStatus() == DiscussionStatus.CLOSED ? DiscussionStatus.OPEN : DiscussionStatus.CLOSED);
+			discussionModel.detach();
+			target.add(statusPanel);
+			target.add(actionsContainer);
+			break;
+
+		case TOGGLE_UPVOTE:
+			if (userId == null)
+				return;
+			toggleUpvote(d.getKbeeid(), userId);
+			target.add(postSocial);
+			break;
+
+		case REPORT:
+			if (userId == null)
+				return;
+			showPostForm(action, "Reportar como inapropiado. Indique la causa:", target);
+			break;
+
+		case MARK_DUPLICATE:
+			if (!mod)
+				return;
+			showPostForm(action, "Marcar como duplicado. Indique la causa:", target);
+			break;
+
+		case DELETE:
+			if (!(mod || isAuthor(d)))
+				return;
+			// soft delete; all its responses are deleted too
+			getDiscussionGroupsDataService().deleteDiscussion(discussionId);
+			discussionModel.detach();
+			responsesModel.detach();
+			setResponsePage(new org.apache.wicket.markup.html.pages.RedirectPage("/discussion/queries"));
+			break;
+		}
+	}
+
+	private void showPostForm(final DiscussionPostActionEvent.Action action, String title, AjaxRequestTarget target) {
+		postFormContainer.addOrReplace(new CauseFormPanel("form", title) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected void onSend(String cause, AjaxRequestTarget t) {
+				onPostCause(action, cause, t);
+			}
+
+			@Override
+			protected void onCancel(AjaxRequestTarget t) {
+				postFormContainer.addOrReplace(new InvisiblePanel("form"));
+				t.add(postFormContainer);
+			}
+		});
+		target.add(postFormContainer);
+	}
+
+	private void onPostCause(DiscussionPostActionEvent.Action action, String cause, AjaxRequestTarget target) {
+		Discussion d = getReadableDiscussion();
+		if (d == null)
+			return;
+		String done = null;
+
+		if (action == DiscussionPostActionEvent.Action.REPORT) {
+			getDiscussionGroupsDataService().reportDiscussion(discussionId, currentDiscussionUser(), cause);
+			done = "El reporte fue enviado a los administradores del grupo.";
+		} else if (action == DiscussionPostActionEvent.Action.MARK_DUPLICATE && isAdmin(d)) {
+			getDiscussionGroupsDataService().markDuplicate(discussionId, cause);
+			discussionModel.detach();
+			target.add(statusPanel);
+			target.add(actionsContainer);
+			done = "La consulta fue marcada como duplicada.";
+		}
+		postFormContainer.addOrReplace(done(done));
+		target.add(postFormContainer);
+	}
+
+	/* -------------------------- response actions -------------------------- */
+
+	private void onResponseAction(DiscussionResponseActionEvent.Action action, String responseId, AjaxRequestTarget target) {
+		Discussion d = getReadableDiscussion();
+		DiscussionResponse r = getDiscussionGroupsDataService().getResponse(responseId).orElse(null);
+		if (d == null || r == null || !discussionId.equals(r.getDiscussionId()))
+			return;
+		final boolean mod = isAdmin(d);
+		final String userId = getUserKbeeId();
+
+		switch (action) {
+		case TOGGLE_UPVOTE:
+			if (userId == null)
+				return;
+			toggleUpvote(responseId, userId);
+			target.add(responseSocials.get(responseId));
+			break;
+
+		case TOGGLE_HIGHLIGHT:
+			if (!mod || userId == null)
+				return;
+			ContentHighlightService hs = (ContentHighlightService) ServiceLocator.getInstance().getBean(ContentHighlightService.class);
+			if (hs.isHighlighted(responseId, HighlightKind.ADMIN))
+				hs.removeHighlight(responseId, HighlightKind.ADMIN);
+			else
+				hs.highlight(responseId, HighlightKind.ADMIN, userId);
+			target.add(responseSocials.get(responseId));
+			break;
+
+		case MARK_INAPPROPRIATE:
+			if (!mod)
+				return;
+			showResponseForm(action, responseId, "Marcar como no apropiado. Indique la causa:", target);
+			break;
+
+		case REPORT:
+			if (userId == null)
+				return;
+			showResponseForm(action, responseId, "Reportar como no apropiado. Indique la causa:", target);
+			break;
+
+		case DELETE:
+			if (!(mod || sameUser(r.getAuthor(), userId)))
+				return;
+			getDiscussionGroupsDataService().deleteResponse(responseId);
+			responsesModel.detach();
+			target.add(responsesContainer);
+			break;
+		}
+	}
+
+	private void showResponseForm(final DiscussionResponseActionEvent.Action action, final String responseId, String title, AjaxRequestTarget target) {
+		final WebMarkupContainer container = responseForms.get(responseId);
+		if (container == null)
+			return;
+		container.addOrReplace(new CauseFormPanel("form", title) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected void onSend(String cause, AjaxRequestTarget t) {
+				onResponseCause(action, responseId, cause, t);
+			}
+
+			@Override
+			protected void onCancel(AjaxRequestTarget t) {
+				container.addOrReplace(new InvisiblePanel("form"));
+				t.add(container);
+			}
+		});
+		target.add(container);
+	}
+
+	private void onResponseCause(DiscussionResponseActionEvent.Action action, String responseId, String cause, AjaxRequestTarget target) {
+		Discussion d = getReadableDiscussion();
+		WebMarkupContainer container = responseForms.get(responseId);
+		if (d == null || container == null)
+			return;
+
+		if (action == DiscussionResponseActionEvent.Action.MARK_INAPPROPRIATE && isAdmin(d)) {
+			// the text is replaced by the cause and the author is notified
+			getDiscussionGroupsDataService().markResponseNotAppropriate(responseId, cause);
+			responsesModel.detach();
+			target.add(responsesContainer);
+			return;
+		}
+		if (action == DiscussionResponseActionEvent.Action.REPORT) {
+			getDiscussionGroupsDataService().reportResponse(responseId, currentDiscussionUser(), cause);
+			container.addOrReplace(done("El reporte fue enviado a los administradores del grupo."));
+			target.add(container);
+		}
+	}
+
+	/* ------------------------------ helpers ------------------------------- */
+
+	private void toggleUpvote(String contentId, String userId) {
+		boolean upvoted = ((ContentSocialService) ServiceLocator.getInstance().getBean(ContentSocialService.class)).getSummary(contentId, userId).isUpvotedByCurrentUser();
+		ContentUpvoteService us = (ContentUpvoteService) ServiceLocator.getInstance().getBean(ContentUpvoteService.class);
+		if (upvoted)
+			us.removeUpvote(contentId, userId);
+		else
+			us.addUpvote(contentId, userId);
+	}
+
+	private DiscussionUser currentDiscussionUser() {
+		Optional<User> su = getSessionUser();
+		return getDiscussionGroupsDataService().resolveUser(su.map(User::getUsername).orElse(null), su.map(User::getDisplayname).orElse(null));
+	}
+
+	/** replaces the inline form by a confirmation message */
+	private Label done(String message) {
+		Label l = new Label("form", message == null ? "" : message);
+		l.add(new AttributeModifier("class", "alert alert-success py-2"));
+		return l;
 	}
 
 	private void updateActions() {
@@ -374,6 +666,29 @@ public class DiscussionPostPage extends DiscussionMessagesBasePage {
 	 */
 	private MarkdownEditorPanel readOnlyEditor(String id, String markdown, String header) {
 		return new MarkdownEditorPanel(id, Model.of(markdown != null ? markdown : ""), MarkdownEditorSettings.defaults().setReadOnly(true).setToolbar(false).setModeToolbar(false).setHeader(header));
+	}
+
+	private MarkdownEditorPanel readOnlyEditor(String id, String markdown, String header, DiscussionUser author, String timestamp, boolean ownResponse, DiscussionResponse r, String userKbeeId, boolean admin) {
+		if (author == null || author.getDisplayName() == null || author.getDisplayName().isBlank())
+			return readOnlyEditor(id, markdown, header); // fallback: single-line header
+		long key = Math.abs((long) String.valueOf(author.getKbeeid() != null ? author.getKbeeid() : author.getDisplayName()).hashCode());
+		try {
+			UserDBService s = (UserDBService) ServiceLocator.getInstance().getBean(UserDBService.class);
+			Optional<User> u = author.getKbeeid() == null ? Optional.empty() : s.findByUsername(author.getKbeeid());
+			if (u.isPresent() && u.get().getId() != null)
+				key = u.get().getId().longValue();
+		} catch (Exception e) {
+			// keep the hash based key
+		}
+		
+		MarkdownEditorSettings st = MarkdownEditorSettings.defaults().setReadOnly(true).setToolbar(false).setModeToolbar(false)
+				.setHeader(header).setHeaderUser(author.getDisplayName(), timestamp, key);
+	
+		MarkdownEditorPanel mdpe=new MarkdownEditorPanel(id, Model.of(markdown != null ? markdown : ""), st);
+		mdpe.setMenu(new DiscussionResponseDropDownMenu("menu", Model.of(r), userKbeeId, admin, admin || ownResponse));
+
+		return mdpe;
+	
 	}
 
 	private String getSubtitle(Discussion d) {

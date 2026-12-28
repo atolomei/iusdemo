@@ -49,7 +49,9 @@ public class ReportsPage extends DemoObjectPage<User> {
 	public static final String TAB_QUERIES = "queries";
 	public static final String TAB_FEEDBACK = "queryfeedback";
 
-	private static final String[] TABS = { TAB_USAGE, TAB_USAGE_USERS, TAB_USER_ACTIVITY, TAB_VISITS, TAB_QUERIES, TAB_FEEDBACK };
+	public static final String TAB_TOKENS = "tokens";
+
+	private static final String[] TABS = { TAB_USAGE, TAB_USAGE_USERS, TAB_USER_ACTIVITY, TAB_VISITS, TAB_QUERIES, TAB_FEEDBACK, TAB_TOKENS };
 
 	public ReportsPage() {
 		this(new PageParameters());
@@ -112,6 +114,8 @@ public class ReportsPage extends DemoObjectPage<User> {
 			return new QueryLogReportPanel(panelId);
 		case TAB_FEEDBACK:
 			return new QueryFeedbackReportPanel(panelId);
+		case TAB_TOKENS:
+			return new TokenUsageReportPanel(panelId);
 		case TAB_USAGE:
 		default:
 			return new UsageGlobalReportPanel(panelId);

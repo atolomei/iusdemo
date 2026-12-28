@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import io.demo.Logger;
+import io.demo.model.ObjectState;
 import io.demo.model.User;
 import io.demo.model.UserPreferences;
 import io.demo.service.Settings;
@@ -38,6 +39,19 @@ public class UserPreferencesDBService extends DBService<UserPreferences, Long> {
 		TypedQuery<UserPreferences> q = getEntityManager().createQuery(cq);
 		List<UserPreferences> list = q.getResultList();
 		return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+	}
+
+	/** the preferences of the user, created (and saved) if there are none */
+	@Transactional
+	public UserPreferences getOrCreate(User user) {
+		return getByUser(user).orElseGet(() -> {
+			UserPreferences preferences = new UserPreferences();
+			preferences.setLuser(user);
+			preferences.setLastModifiedUser(user);
+			preferences.setName("userpreferences-" + user.getUsername());
+			preferences.setState(ObjectState.EDITION);
+			return getRepository().save(preferences);
+		});
 	}
 
 	@Override

@@ -17,6 +17,7 @@ import io.demo.model.RAGSentencia;
 import io.demo.model.User;
 import io.demo.service.rag.DocumentAnalysisResponse;
 import io.demo.service.rag.KbeeRAGClient;
+import io.demo.service.rag.QueryResponse;
 import io.demo.service.rag.RAGConverter;
 import io.demo.service.rag.RagResponse;
 import io.demo.util.Check;
@@ -62,7 +63,7 @@ public class LegalSearchService extends BaseService {
 
 	}
 
-	public List<RAGSentencia> search(
+	public QueryResponse search(
 
 			String text, OffsetDateTime from, OffsetDateTime to, String subject,
 
@@ -80,7 +81,7 @@ public class LegalSearchService extends BaseService {
 	 *                 {@code false} the search is always executed and the result is
 	 *                 not stored in the cache.
 	 */
-	public List<RAGSentencia> search(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, boolean useCache) {
+	public QueryResponse search(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, boolean useCache) {
 		return search(text, from, to, subject, user, sessionId, useCache, null, null, null);
 	}
 
@@ -89,8 +90,17 @@ public class LegalSearchService extends BaseService {
 	 * The {@link io.demo.results.ReasoningEffortOption} (topK + key) is forwarded
 	 * to the Kbee RAG Server API.
 	 */
-	public List<RAGSentencia> search(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, boolean useCache, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption,
+	public QueryResponse search(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, boolean useCache, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption,
 			io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+		return search(text, from, to, subject, user, sessionId, useCache, dateRange, subjectOption, null, reasoningEffortOption);
+	}
+
+	/**
+	 * Same as above, with the optional {@code juez} constraint (null or "Todos" ->
+	 * no constraint), sent to the RAG server in the {@code judges} parameter.
+	 */
+	public QueryResponse search(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, boolean useCache, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption,
+			io.demo.model.catalog.Juez juez, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 
 		// record the query in the user's history (session-scoped). When called
 		// from a non-web thread (e.g. the regression test runner) there is no
@@ -103,25 +113,25 @@ public class LegalSearchService extends BaseService {
 		}
 
 		if (!useCache)
-			return executeSearch(text, from, to, subject, user, sessionId, dateRange, subjectOption, reasoningEffortOption);
+			return executeSearch(text, from, to, subject, user, sessionId, dateRange, subjectOption, juez, reasoningEffortOption);
 
 		// if the query is in the cache -> return the cached result. The cache
 		// key is the hash of text + date range + subject + reasoning effort,
 		// so a change in any of those options is a cache miss
-		Optional<List<RAGSentencia>> cached = getQueryLogService().get(text, dateRange, subjectOption, reasoningEffortOption);
+		Optional<QueryResponse> cached = getQueryLogService().get(text, dateRange, subjectOption, juez, reasoningEffortOption);
 
 		if (cached.isPresent()) {
 			return cached.get();
 		}
 
 		// otherwise perform the query and store the result in the cache
-		List<RAGSentencia> result = executeSearch(text, from, to, subject, user, sessionId, dateRange, subjectOption, reasoningEffortOption);
-		getQueryLogService().put(text, dateRange, subjectOption, reasoningEffortOption, result);
+		QueryResponse result = executeSearch(text, from, to, subject, user, sessionId, dateRange, subjectOption, juez, reasoningEffortOption);
+		getQueryLogService().put(text, dateRange, subjectOption, juez, reasoningEffortOption, result);
 
 		return result;
 	}
 
-	// public List<RAGSentencia> search(String text, User user, String sessionId) {
+	// public QueryResponse search(String text, User user, String sessionId) {
 	// return search(text, user, sessionId, true);
 	// }
 
@@ -143,23 +153,31 @@ public class LegalSearchService extends BaseService {
 	 * {@link DocumentAnalysisResponse} (cached).
 	 */
 	public DocumentAnalysisResponse analyzeDocumentResponse(String ragDocumentId, Query query, User user, String sessionId) {
+		return analyzeDocumentResponse(ragDocumentId, query, getSettings().getMainLlm(), getSettings().getMainModel(), user, sessionId);
+	}
+
+	/**
+	 * Same as above, for the given llm (cached per document, query and llm).
+	 */
+	public DocumentAnalysisResponse analyzeDocumentResponse(String ragDocumentId, Query query, String llm, String model, User user, String sessionId) {
 
 		Check.requireNonNull(ragDocumentId, "ragDocumentId");
 		Check.requireNonNull(query, "query is null");
+		Check.requireNonNull(llm, "llm is null");
 		Check.requireNonNull(user, "user is null");
 		Check.requireNonNull(sessionId, "sessionId is null");
 
 		// if the analysis is in the cache -> return the cached answer
-		Optional<DocumentAnalysisResponse> cached = getDocumentAnalyzeCacheService().get(ragDocumentId, query.getId().toString());
+		Optional<DocumentAnalysisResponse> cached = getDocumentAnalyzeCacheService().get(ragDocumentId, query.getId().toString(), llm, model);
 
 		if (cached.isPresent() && getSettings().isUseCacheDocumentAnalyzeQueries())
 			return cached.get();
 
 		// otherwise call the RAG server and store the response in the cache
 		long startTime = System.currentTimeMillis();
-		DocumentAnalysisResponse response = kbeeRAGClient.analyzeDocument(ragDocumentId, query);
+		DocumentAnalysisResponse response = kbeeRAGClient.analyzeDocument(ragDocumentId, query, llm, model);
 		long durationMillisecs = System.currentTimeMillis() - startTime;
-		getDocumentAnalyzeCacheService().put(ragDocumentId, query.getId().toString(), response, durationMillisecs, user, sessionId);
+		getDocumentAnalyzeCacheService().put(ragDocumentId, query.getId().toString(), llm, model, response, durationMillisecs, user, sessionId);
 		return response;
 	}
 
@@ -242,12 +260,51 @@ public class LegalSearchService extends BaseService {
 	 * id, or by query key (default options) when the response has no id.
 	 */
 	public Optional<Query> findLoggedRecent(RagResponse response, String text) {
+		return findLoggedRecent(response, text, (RecentOptions) null);
+	}
+
+	/** Options of a recent server query, estimated from its saved parameters. */
+	public record RecentOptions(io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia materia, io.demo.model.catalog.Juez juez, io.demo.results.ReasoningEffortOption effort) {
+	}
+
+	/**
+	 * Estimates the toolbar options (date range, materia, judge, reasoning effort)
+	 * of a recent server query from the parameters saved by the server. Returns
+	 * {@code null} if the recent query is not cached.
+	 */
+	public RecentOptions estimateRecentOptions(String auditId) {
+
+		RecentQueriesService.RecentQuery recent = (recentQueriesService != null) ? recentQueriesService.findRecent(auditId) : null;
+		if (recent == null)
+			return null;
+
+		Map<String, String> p = recent.parameters();
+
+		io.demo.results.DateRange dr = io.demo.results.DateRange.estimate(p != null ? p.get("fromDate") : null, recent.startedAt());
+
+		JudicialCatalogService catalog = (JudicialCatalogService) ServiceLocator.getInstance().getBean(JudicialCatalogService.class);
+
+		String subjectLabel = (p != null) ? (p.get("subjects") != null ? p.get("subjects") : p.get("subject")) : null;
+		io.demo.model.catalog.Materia materia = catalog.findMateriaByLabel(subjectLabel);
+		io.demo.model.catalog.Juez juez = catalog.findJuezByRagName(p != null ? p.get("judges") : null);
+		io.demo.results.ReasoningEffortOption effort = io.demo.results.ReasoningEffortOption.fromTopK(recent.requestedTopK());
+
+		return new RecentOptions(dr, materia, juez, effort);
+	}
+
+	/**
+	 * Same as above; the fallback lookup by query key uses the given (estimated)
+	 * options instead of the default ones.
+	 */
+	public Optional<Query> findLoggedRecent(RagResponse response, String text, RecentOptions o) {
 		if (response != null && response.queryId() != null) {
-			Optional<Query> o = getQueryLogService().getQueryDBService().findByServerId(response.queryId());
-			if (o.isPresent())
-				return o;
+			Optional<Query> found = getQueryLogService().getQueryDBService().findByServerId(response.queryId());
+			if (found.isPresent())
+				return found;
 		}
-		return getQueryLogService().getQueryDBService().findByKey(getQueryLogService().queryKey(text, null, null, null));
+		if (o == null)
+			return getQueryLogService().getQueryDBService().findByKey(getQueryLogService().queryKey(text, null, null, null, null));
+		return getQueryLogService().getQueryDBService().findByKey(getQueryLogService().queryKey(text, o.dateRange(), o.materia(), o.juez(), o.effort()));
 	}
 
 	public RecentQueriesService getRecentQueriesService() {
@@ -262,7 +319,7 @@ public class LegalSearchService extends BaseService {
 	 * @return the results, or empty if the response is not available (the caller
 	 *         should then execute the search)
 	 */
-	public Optional<List<RAGSentencia>> openRecent(String auditId, String text, User user, String sessionId) {
+	public Optional<QueryResponse> openRecent(String auditId, String text, User user, String sessionId) {
 
 		if (recentQueriesService == null)
 			return Optional.empty();
@@ -273,13 +330,20 @@ public class LegalSearchService extends BaseService {
 			return Optional.empty();
 
 		try {
-			if (user != null && findLoggedRecent(response, text).isEmpty())
-				getQueryLogService().log(text, toJson(response), response.queryId(), 0, user, sessionId, null, null, null);
+			// the options the server applied, estimated from the saved parameters
+			RecentOptions o = estimateRecentOptions(auditId);
+
+			if (user != null && findLoggedRecent(response, text, o).isEmpty()) {
+				if (o != null)
+					getQueryLogService().log(text, toJson(response), response.queryId(), 0, user, sessionId, o.dateRange(), o.materia(), o.juez(), o.effort());
+				else
+					getQueryLogService().log(text, toJson(response), response.queryId(), 0, user, sessionId, null, null, null);
+			}
 		} catch (Exception e) {
 			logger.error(e, "could not log recent query -> " + text);
 		}
 
-		return Optional.of(new RAGConverter(response).convert());
+		return Optional.of(new RAGConverter(response).toQueryResponse());
 	}
 
 	
@@ -351,7 +415,7 @@ public class LegalSearchService extends BaseService {
 		 * más, se indicaba la ausencia de incapacidad.”
 		 * 
 		 * 
-		 */
+	
 
 		{
 			Map<String, String> map = new HashMap<String, String>();
@@ -553,8 +617,9 @@ public class LegalSearchService extends BaseService {
 
 			s5.setAnalysis("analisis sentencia 5");
 			list.add(s5);
-
+		
 		}
+	 */
 
 	}
 
@@ -566,21 +631,21 @@ public class LegalSearchService extends BaseService {
 	 * Performs the actual search (not cached). Every query is logged in the
 	 * database.
 	 */
-	protected List<RAGSentencia> executeSearch(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId) {
-		return executeSearch(text, from, to, subject, user, sessionId, null, null, null);
+	protected QueryResponse executeSearch(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId) {
+		return executeSearch(text, from, to, subject, user, sessionId, null, null, null, null);
 	}
 
 	/**
 	 * Performs the actual search (not cached). Every query is logged in the
 	 * database with the toolbar options.
 	 */
-	protected List<RAGSentencia> executeSearch(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption,
-			io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+	protected QueryResponse executeSearch(String text, OffsetDateTime from, OffsetDateTime to, String subject, User user, String sessionId, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption,
+			io.demo.model.catalog.Juez juez, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 
 		long startTime = System.currentTimeMillis();
 
 		// optional filters are passed as RagRequest parameters
-		Map<String, String> parameters = new HashMap<>();
+		Map<String, Object> parameters = new HashMap<>();
 
 		// Solr requires strict ISO-8601 UTC instants (e.g. 2025-09-16T03:00:00Z),
 		// so convert the OffsetDateTime to a UTC Instant before sending it
@@ -590,8 +655,13 @@ public class LegalSearchService extends BaseService {
 		if (to != null)
 			parameters.put("toDate", to.toInstant().toString());
 
-		if (subject != null && !subject.isBlank())
-			parameters.put("subject", subject);
+		// the RAG server expects "subjects" as an array of materia labels
+		if (subject != null && !subject.isBlank() && (subjectOption == null || !subjectOption.isTodos()))
+			parameters.put("subjects", List.of(subject));
+
+		// optional judge constraint: key "judges" with a list of names, as returned by KBEE
+		if (juez != null && !juez.isTodos() && juez.getRagName() != null && !juez.getRagName().isBlank())
+			parameters.put("judges", List.of(juez.getRagName()));
 
 		// request from the RAG server the number of rows determined by the
 		// reasoning effort selected in the search form; 0 -> configured default
@@ -614,15 +684,13 @@ public class LegalSearchService extends BaseService {
 		// When there is no user (e.g. regression test run) the query is not
 		// logged: the "query" table requires a non-null lastModifiedUser
 		if (user != null)
-			getQueryLogService().log(text, toJson(response), response.queryId(), durationMillisecs, user, sessionId, dateRange, subjectOption, reasoningEffortOption);
+			getQueryLogService().log(text, toJson(response), response.queryId(), durationMillisecs, user, sessionId, dateRange, subjectOption, juez, reasoningEffortOption);
 		else
 			logger.debug("no user -> query not logged in the database");
 
 		RAGConverter ragConverter = new RAGConverter(response);
 
-		List<RAGSentencia> li = ragConverter.convert();
-
-		return li;
+		return ragConverter.toQueryResponse();
 	}
 
 	public String toJson(RagResponse response) {

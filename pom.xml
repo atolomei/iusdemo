@@ -111,6 +111,20 @@
 <dependency -->
 
 
+		<dependency>
+			<groupId>com.kbee</groupId>
+			<artifactId>kbee-rag-api</artifactId>
+			<version>main</version>
+		</dependency>
+
+		<dependency>
+			<groupId>com.novamens</groupId>
+			<artifactId>kbee-api-model</artifactId>
+			<version>8.5-SNAPSHOT</version>
+			<scope>compile</scope>
+		</dependency>
+
+
 		<!-- s. LOGGING ========================================================  -->
 
 		<dependency>

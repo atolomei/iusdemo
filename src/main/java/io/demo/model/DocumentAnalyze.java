@@ -44,6 +44,15 @@ public class DocumentAnalyze extends DemoDBObject {
 	@Column(name = "question")
 	private String question;
 
+	/** llm used to generate the analysis (e.g. openai, openrouter). */
+	@Column(name = "llm")
+	private String llm;
+
+	/** llm used to generate the analysis (e.g.  ). */
+	@Column(name = "model")
+	private String model;
+
+	
 	@Column(name = "results")
 	private String results;
 

@@ -74,4 +74,23 @@ public class PGDiscussionPost extends DemoDBObject {
 	/** discussions only: kbeeid of the original discussion */
 	@Column(name = "duplicateofid", length = 255)
 	private String duplicateOfId;
+
+	/** soft delete: true -> the post is not returned by any query */
+	@Column(name = "deleted")
+	private Boolean deleted;
+
+	@Column(name = "deletedat")
+	private OffsetDateTime deletedAt;
+
+	/** discussions only: cause entered when marked as duplicate */
+	@Column(name = "duplicatecause", columnDefinition = "text")
+	private String duplicateCause;
+
+	/** responses only: cause entered when marked as not appropriate */
+	@Column(name = "inappropriatecause", columnDefinition = "text")
+	private String inappropriateCause;
+
+	public boolean isDeleted() {
+		return Boolean.TRUE.equals(deleted);
+	}
 }

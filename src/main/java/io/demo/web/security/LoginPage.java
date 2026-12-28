@@ -143,7 +143,7 @@ public class LoginPage extends BasePage {
 					ServletWebRequest servletWebRequest = (ServletWebRequest) RequestCycle.get().getRequest();
 					HttpServletRequest httpRequest = (HttpServletRequest) servletWebRequest.getContainerRequest();
 					String ipAddress = httpRequest.getRemoteAddr();
-					logger.warn("Invalid username or password -> u:" + username + "|  p: " + password + " ip." + ipAddress);
+					logger.warn("Invalid username or password -> u:" + username + "|  p: ******** ip." + ipAddress);
 					try {
 						Thread.sleep(500);
 					} catch (InterruptedException e) {

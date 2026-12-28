@@ -27,6 +27,8 @@ public class UserNavDropDownMenuToolbarItem extends DropDownMenuToolbarItem<User
 		super.onInitialize();
 		addPanelItem(UserPage.TAB_INFO, "information");
 		addPanelItem(UserPage.TAB_PASSWORD, "password");
+		addPanelItem(UserPage.TAB_NOTIFICATIONS, "notifications");
+		addPanelItem(UserPage.TAB_PREFERENCES, "preferences");
 	}
 
 	private void addPanelItem(final String panelName, final String labelKey) {

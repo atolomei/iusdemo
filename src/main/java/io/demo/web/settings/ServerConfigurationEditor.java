@@ -1,5 +1,7 @@
 package io.demo.web.settings;
 
+import java.util.List;
+
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
@@ -31,6 +33,9 @@ public class ServerConfigurationEditor extends BasePanel {
 	static private Logger logger = Logger.getLogger(ServerConfigurationEditor.class.getName());
 
 
+	private String llmDefault;
+
+	
 	private String defaultPassword;
 	private String organization;
 	private String name;
@@ -41,7 +46,20 @@ public class ServerConfigurationEditor extends BasePanel {
 	private io.demo.results.DateRange dateRangeDefault = io.demo.results.DateRange.getDefault();
 	private java.util.HashMap<String, Boolean> flags = new java.util.HashMap<String, Boolean>();
 
-	private static final String[] PROPS = { "useExternalUrl", "showResumen", "showInformacion", "showVotoDisidencia",
+	private	 Boolean discussionGroupsEnabled = Boolean.FALSE;
+	
+	private final List<String> llms = java.util.Arrays.asList("qwen", "openai", "claude", "deepseek");
+	
+	
+	public Boolean getDiscussionGroupsEnabled() {
+		return discussionGroupsEnabled;
+	}
+
+	public void setDiscussionGroupsEnabled(Boolean discussionGroupsEnabled) {
+		this.discussionGroupsEnabled = discussionGroupsEnabled;
+	}
+
+	private static final String[] PROPS = {"useExternalUrl", "showResumen", "showInformacion", "showVotoDisidencia",
 			"showReferencias", "showSumarios", "showSumariosPJSF" };
 
 	private static String adminName(String p) {
@@ -57,7 +75,9 @@ public class ServerConfigurationEditor extends BasePanel {
 	public ServerConfigurationEditor(String id) {
 		super(id);
 	}
+	
 
+	
 	@Override
 	public void onInitialize() {
 		super.onInitialize();
@@ -109,23 +129,30 @@ public class ServerConfigurationEditor extends BasePanel {
 			form.add(acb);
 		}
 
+		
+		CheckBox dge = new CheckBox("discussionGroupsEnabled", new PropertyModel<Boolean>(this, "discussionGroupsEnabled"));
+		dge.setEnabled(editable);
+		form.add(dge);
+		
+		
 		TextField<String> nameField = new TextField<String>("name", new PropertyModel<String>(this, "name"));
 		nameField.setEnabled(editable);
 		form.add(nameField);
 
-		TextField<String> taglineField = new TextField<String>("tagline", new PropertyModel<String>(this, "tagline"));
-		taglineField.setEnabled(editable);
-		form.add(taglineField);
+		//TextField<String> taglineField = new TextField<String>("tagline", new PropertyModel<String>(this, "tagline"));
+		//taglineField.setEnabled(editable);
+		//form.add(taglineField);
 
 
 		TextField<String> organizationField = new TextField<String>("organization", new PropertyModel<String>(this, "organization"));
 		organizationField.setEnabled(editable);
 		form.add(organizationField);
 		
-		
 		TextField<String> defaultPwdField = new TextField<String>("defaultPassword", new PropertyModel<String>(this, "defaultPassword"));
 		defaultPwdField.setEnabled(editable);
 		form.add(defaultPwdField);
+	
+		
 		
 
 		org.apache.wicket.markup.html.form.DropDownChoice<io.demo.results.ReasoningEffortOption> effortField = new org.apache.wicket.markup.html.form.DropDownChoice<io.demo.results.ReasoningEffortOption>(
@@ -143,6 +170,12 @@ public class ServerConfigurationEditor extends BasePanel {
 		dateRangeField.setNullValid(false);
 		dateRangeField.setEnabled(editable);
 		form.add(dateRangeField);
+
+		org.apache.wicket.markup.html.form.DropDownChoice<String> llmField = new org.apache.wicket.markup.html.form.DropDownChoice<String>(
+				"llmDefault", new PropertyModel<String>(this, "llmDefault"), llms);
+		llmField.setNullValid(false);
+		llmField.setEnabled(editable);
+		form.add(llmField);
 
 		TextArea<String> analyticsArea = new TextArea<String>("analytics", new PropertyModel<String>(this, "analytics"));
 		analyticsArea.setEnabled(editable);
@@ -237,14 +270,13 @@ public class ServerConfigurationEditor extends BasePanel {
 			cfgFlags.setReasoningEffortDefault(reasoningEffortDefault != null ? reasoningEffortDefault.getKey() : null);
 			cfgFlags.setDateRangeDefault(dateRangeDefault != null ? dateRangeDefault.getKey() : null);
 			
-			
 			for (String p : PROPS) {
 				org.apache.wicket.core.util.lang.PropertyResolver.setValue(p, cfgFlags, flags.get(p), null);
 				String ap = adminName(p);
 				org.apache.wicket.core.util.lang.PropertyResolver.setValue(ap, cfgFlags, flags.get(ap), null);
 			}
 			
-			getDBService().saveConfiguration(name, organization, tagline, analytics, matomo, defaultPassword, user, cfgFlags);
+			getDBService().saveConfiguration(name, organization, tagline, analytics, matomo, defaultPassword, user, cfgFlags, llmDefault);
 			messageLabel.setDefaultModelObject("La configuración fue guardada.");
 			editing = false;
 
@@ -267,6 +299,10 @@ public class ServerConfigurationEditor extends BasePanel {
 		ServerConfiguration c = getDBService().getConfiguration().orElse(null);
 		if (c != null) {
 			
+			 this.discussionGroupsEnabled = c.getDiscussionGroupsEnabled();
+			 this.llmDefault = c.getLlmDefault();
+			 
+			 
 			this.defaultPassword = c.getDefaultPassword();
 			name = c.getName();
 			tagline = c.getTagline();

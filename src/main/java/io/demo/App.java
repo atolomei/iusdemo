@@ -48,15 +48,14 @@ public class App {
 		// for (String s : DellemuseServerAppVersion.getAppCharacterName())
 		// std_logger.info(s);
 
-		for (String s : BannerUtil.generateBanner("IUS"))
+		for (String s : BannerUtil.generateBanner("KBEE"))
 			std_logger.info(s);
 
 		std_logger.info("");
-		std_logger.info("version: " + "0.1b");
+		std_logger.info("version: " + "0.3");
 
 		std_logger.info(ServerConstant.SEPARATOR);
-		std_logger.info("This software is licensed under the Apache License, Version 2.0");
-		std_logger.info("http://www.apache.org/licenses/LICENSE-2.0");
+		std_logger.info("(c) kbee srl");
 
 		initShutdownMessage();
 	}
@@ -78,7 +77,6 @@ public class App {
 			public void run() {
 				std_logger.info(ServerConstant.SEPARATOR);
 				std_logger.info("");
-				std_logger.info("As the roman legionaries used to say when falling in battle");
 				std_logger.info("'Dulce et decorum est pro patria mori'...Shuting down... goodbye.");
 				std_logger.info("");
 			}

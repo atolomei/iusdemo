@@ -93,9 +93,19 @@ public class User extends DemoDBObject {
 	@Column(name = "internal")
 	private boolean internal;
 
+
+	// responseNotifications: if true, the user receives email notifications when someone responds 
+	// to their posts or comments. This is a user preference stored in the local database.
+
+	@JsonProperty("responseNotifications")
+	@Column(name = "responseNotifications")
+	private boolean responseNotifications;
+
+	
 	/*
 	 * Hooks for the future mapping to KBEE Server users (nullable: local users).
 	 * Filled by a sync job. Local references always use users.id, never kbeeId.
+	 * 
 	 */
 
 	/** id of the user in the KBEE Server; null while the user is local only */

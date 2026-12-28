@@ -52,13 +52,14 @@ public class DocumentAnalyzeDBService extends DBService<DocumentAnalyze, Long> {
 	 * document id and question, or null if none was logged.
 	 */
 	@Transactional
-	public DocumentAnalyze getMostRecent(String ragDocumentId, String question) {
+	public DocumentAnalyze getMostRecent(String ragDocumentId, String question, String llm) {
 		CriteriaBuilder cb = getEntityManager().getCriteriaBuilder();
 		CriteriaQuery<DocumentAnalyze> cq = cb.createQuery(DocumentAnalyze.class);
 		Root<DocumentAnalyze> root = cq.from(DocumentAnalyze.class);
 		cq.select(root).where(cb.and(
 				cb.equal(root.get("ragDocumentId"), ragDocumentId),
-				cb.equal(root.get("question"), question)));
+				cb.equal(root.get("question"), question),
+				llm == null ? cb.isNull(root.get("llm")) : cb.equal(root.get("llm"), llm)));
 		cq.orderBy(cb.desc(root.get("created")));
 		List<DocumentAnalyze> list = getEntityManager().createQuery(cq).setMaxResults(1).getResultList();
 		return list.isEmpty() ? null : list.get(0);

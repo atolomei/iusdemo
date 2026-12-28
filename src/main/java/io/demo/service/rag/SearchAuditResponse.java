@@ -23,4 +23,14 @@ public record SearchAuditResponse(
 	        EnhancedQuestion enhancedQuestion,
 	        RagResponse response,
 	        AuditTimings timings) {
+
+
+
+public String toString() {
+		return "SearchAuditResponse [id=" + id + ", userId=" + userId + ", llm=" + llm + ", startedAt=" + startedAt
+				+ ", finishedAt=" + finishedAt + ", result=" + result + ", error=" + error + ", question=" + question
+				+ ", requestedTopK=" + requestedTopK + ", parameters=" + parameters + ", enhancedQuestion="
+				+ enhancedQuestion + ", response=" + response + ", timings=" + timings + "]";
+	}
+
 }

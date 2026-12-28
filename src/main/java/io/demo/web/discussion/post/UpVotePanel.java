@@ -34,7 +34,9 @@ public class UpVotePanel extends BasePanel {
 		this.clickable = clickable;
 	}
 
-	/** called when the user clicks (only if clickable); the container does the work */
+	/**
+	 * called when the user clicks (only if clickable); the container does the work
+	 */
 	protected void onToggle(AjaxRequestTarget target) {
 	}
 
@@ -42,7 +44,6 @@ public class UpVotePanel extends BasePanel {
 		return Boolean.TRUE.equals(active.getObject());
 	}
 
-	
 	public boolean isBorder() {
 		return false;
 	}
@@ -63,11 +64,10 @@ public class UpVotePanel extends BasePanel {
 		link.setEnabled(clickable);
 		add(link);
 
-		
 		link.add(new AttributeModifier("class", new Model<String>() {
 			private static final long serialVersionUID = 1L;
-		// 
-			
+			//
+
 			@Override
 			public String getObject() {
 				return " text-dark upvote-panel text-decoration-none d-inline-flex align-items-center gap-1  pt-1 ps-2 pe-2 pb-1 " + (isBorder() ? " border rounded " : "");
@@ -79,7 +79,7 @@ public class UpVotePanel extends BasePanel {
 
 			@Override
 			public String getObject() {
-				return isActive() ? "fa-solid fa-star active selected  " : "  fa-regular fa-star text-secondary";
+				return isActive() ? "fa-solid fa-star   color-member" : "  fa-regular fa-star color-member	";
 			}
 		}));
 		icon.add(new AttributeModifier("style", new Model<String>() {

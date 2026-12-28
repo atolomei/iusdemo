@@ -84,6 +84,7 @@ public abstract class DemoDBObject extends DemoObject implements Identifiable, A
 	@Enumerated(EnumType.ORDINAL)
 	private ObjectState state;
 
+	
 	@Transient
 	private boolean dependecies = false;
 

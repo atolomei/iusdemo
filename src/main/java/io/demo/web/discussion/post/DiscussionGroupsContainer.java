@@ -76,6 +76,8 @@ public class DiscussionGroupsContainer extends BasePanel {
 		
 		add(discussionHomeLink);
 
+		add(new DiscussionGroupsNavDropDownToolbarItem("menu", io.wktui.nav.toolbar.ToolbarItem.Align.TOP_RIGHT));
+
 		
 		entries.add(new Entry(null, getLabel("all").getObject()));
 		

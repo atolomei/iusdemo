@@ -7,5 +7,12 @@ package io.demo.service.rag;
 public record DocumentAnalysisResponse(
         String documentId,
         String documentTitle,
-        String answer) {
+        String answer,
+        String llm,
+        String model) {
+
+	/** the server does not return the llm yet: the client fills it ad hoc */
+	public DocumentAnalysisResponse withLlm(String llm, String model) {
+		return new DocumentAnalysisResponse(documentId, documentTitle, answer, llm, model);
+	}
 }

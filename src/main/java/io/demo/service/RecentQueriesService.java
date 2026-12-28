@@ -269,8 +269,13 @@ public class RecentQueriesService extends BaseService {
 				java.util.Map<String, String> params = new java.util.HashMap<>();
 				if (r.parameters() != null)
 					r.parameters().forEach((k, v) -> {
-						if (k != null && v != null)
-							params.put(k, String.valueOf(v));
+						if (k != null && v != null) {
+							// array parameters (subjects, judges) are flattened to "a, b"
+							if (v instanceof java.util.Collection<?> c)
+								params.put(k, c.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining("; ")));
+							else
+								params.put(k, String.valueOf(v));
+						}
 					});
 				items.add(new RecentQuery(id, r.question(), r.userId(), r.startedAt(), r.result() != null ? r.result().name() : null, r.requestedTopK(), java.util.Map.copyOf(params)));
 			}
@@ -290,6 +295,14 @@ public class RecentQueriesService extends BaseService {
 		}
 	}
 
+	
+	public void forceEvictAll() {
+
+	 
+	
+	
+	}
+	
 	/**
 	 * Removes the least recently used user snapshots when the maximum is reached.
 	 */

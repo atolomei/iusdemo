@@ -24,6 +24,7 @@ import org.apache.wicket.util.resource.FileResourceStream;
 
 import io.demo.Logger;
 import io.demo.model.Query;
+import io.demo.model.catalog.Materia;
 import io.demo.model.RAGDocumento;
 import io.demo.model.RAGSentencia;
 import io.demo.service.ServiceLocator;
@@ -100,6 +101,14 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 	private QueryLevelOption queryLevelOption = null;
 
 	private boolean b_expand = false;
+
+	/** true -> the server suggests also running the query in the lexical search */
+	private boolean exploreMoreResults = false;
+
+	public void setExploreMoreResults(Boolean exploreMoreResults) {
+		this.exploreMoreResults = Boolean.TRUE.equals(exploreMoreResults);
+	}
+
 	private boolean isHelpVisible = false;
 
 	/** the query whose RagResponse was saved to disk by {@link KbeeRAGClient} */
@@ -108,7 +117,7 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 	private IModel<Query> queryModel = null;
 
 	private DateRange dateRange = null;
-	private SubjectOption subjectOption = null;
+	private Materia subjectOption = null;
 	private OrderOption orderOption = null;
 	private TotalOption totalOption = TotalOption.getDefault();
 	private ReasoningEffortOption reasoningEffortOption = ReasoningEffortOption.getDefault();
@@ -158,7 +167,7 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 		this.clientFilters = clientFilters;
 	}
 
-	public void setSubjectOption(SubjectOption subjectOption) {
+	public void setSubjectOption(Materia subjectOption) {
 		this.subjectOption = subjectOption;
 	}
 
@@ -224,7 +233,7 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 
 		// filter by subject (materia). Documents with a null subject are only
 		// included when the selected option is SubjectOption.TODOS
-		if (this.clientFilters && this.subjectOption != null && this.subjectOption != SubjectOption.TODOS) {
+		if (this.clientFilters && this.subjectOption != null && !this.subjectOption.isTodos()) {
 			result.removeIf(m -> {
 				if (!(m.getObject() instanceof RAGSentencia))
 					return false;
@@ -444,7 +453,7 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 			}
 
 			DateRange dr = (this.dateRange != null) ? this.dateRange : DateRange.getDefault();
-			SubjectOption so = (this.subjectOption != null) ? this.subjectOption : SubjectOption.getDefault();
+			Materia so = (this.subjectOption != null) ? this.subjectOption : Materia.getDefault();
 			ReasoningEffortOption reo = (this.reasoningEffortOption != null) ? this.reasoningEffortOption : ReasoningEffortOption.getDefault();
 			OrderOption oo = (this.orderOption != null) ? this.orderOption : OrderOption.getDefault();
 
@@ -532,8 +541,7 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 		contentsContainerContainer.setOutputMarkupId(true);
 		add(contentsContainerContainer);
 
-		AlertPanel<Void> q = new AlertPanel<Void>("query", AlertPanel.PRIMARY, Model.of(queryModel.getObject().getInfo()));
-		contentsContainerContainer.add(q);
+		contentsContainerContainer.add(new QueryParametersPanel("query", getQueryModel()));
 
 		errorContainer = new WebMarkupContainer("errorContainer") {
 			private static final long serialVersionUID = 1L;
@@ -589,7 +597,7 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 			// keep the values received from the SearchForm; the date range and
 			// reasoning effort defaults are applied at the top of onInitialize
 			if (this.subjectOption == null)
-				this.subjectOption = SubjectOption.TODOS;
+				this.subjectOption = Materia.TODOS;
 
 			this.toolbar = new ToolbarResults("toolbar", null);
 			this.toolbar.setOrderOption(this.orderOption);
@@ -619,6 +627,17 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 
 			addRelatedQueries();
 
+			WebMarkupContainer lexicalSearchContainer = new WebMarkupContainer("lexicalSearchContainer") {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void onConfigure() {
+					super.onConfigure();
+					setVisible(exploreMoreResults);
+				}
+			};
+			lexicalSearchContainer.add(new WebMarkupContainer("lexicalSearch"));
+			contentsContainerContainer.add(lexicalSearchContainer);
 			// addRefineQuery();
 
 			this.panel = new ResultsListPanel<T>("contents", getQueryModel(), true) {
@@ -788,8 +807,11 @@ public class ResultsPanel<T extends RAGDocumento> extends BasePanel {
 
 		org.apache.wicket.request.mapper.parameter.PageParameters params = new org.apache.wicket.request.mapper.parameter.PageParameters();
 		params.add("query", text);
-		params.add("dateRangeOption", String.valueOf(parent.getDateRangeOption()));
-		params.add("subjectOption", String.valueOf(parent.getSubjectOption()));
+		params.add("dateRange", parent.resolveDateRange().getKey());
+		if (parent.getSubjectId() != null)
+			params.add("subjectId", parent.getSubjectId());
+		if (parent.getJuezId() != null)
+			params.add("juezId", parent.getJuezId());
 		params.add("reasoningEffortOption", String.valueOf(parent.getReasoningEffortOption()));
 
 		setResponsePage(new io.demo.web.home.DemoHomePage(params));

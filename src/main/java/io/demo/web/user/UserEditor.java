@@ -39,18 +39,18 @@ public class UserEditor extends ObjectEditor<User> {
 	private TextField<String> lastNameField;
 	private TextField<String> usernameField;
 	private TextField<String> emailField;
-	
+
 	private TextField<String> phoneField;
 	private TextField<String> puestoField;
-	
-	
+
 	private ChoiceField<Role> roleField;
 
 	private ChoiceField<String> zoneIdField;
 
 	/** curated list of time zones */
-	private static final String[] ZONES = { "America/Argentina/Buenos_Aires", "America/Argentina/Cordoba", "America/Argentina/Mendoza", "America/Montevideo", "America/Santiago", "America/Asuncion", "America/La_Paz", "America/Sao_Paulo", "America/Lima",
-			"America/Bogota", "America/Caracas", "America/Mexico_City", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/Madrid", "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Rome", "UTC" };
+	private static final String[] ZONES = { "America/Argentina/Buenos_Aires", "America/Argentina/Cordoba", "America/Argentina/Mendoza", "America/Montevideo", "America/Santiago", "America/Asuncion", "America/La_Paz", "America/Sao_Paulo",
+			"America/Lima", "America/Bogota", "America/Caracas", "America/Mexico_City", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/Madrid", "Europe/London", "Europe/Paris", "Europe/Berlin",
+			"Europe/Rome", "UTC" };
 
 	public UserEditor(String id, IModel<User> model) {
 		super(id, model);
@@ -67,12 +67,9 @@ public class UserEditor extends ObjectEditor<User> {
 		if (ouser.get().getId().equals(getModel().getObject().getId()))
 			return true;
 
-		
 		if (getModel().getObject().getRole() == Role.SYSADMIN)
 			return isRoot();
-		
-		
-		
+
 		Role role = ouser.get().getRole();
 		return role == Role.SYSADMIN || role == Role.ADMIN;
 	}
@@ -99,7 +96,7 @@ public class UserEditor extends ObjectEditor<User> {
 
 			@Override
 			public IModel<List<Role>> getChoices() {
-				
+
 				List<Role> roles = new ArrayList<Role>();
 				roles.add(Role.ADMIN);
 				roles.add(Role.REGULAR_USER);
@@ -112,10 +109,10 @@ public class UserEditor extends ObjectEditor<User> {
 			this.usernameField.setReadOnly(true);
 
 		if (!(isRoot() || isAdmin())) {
-				this.roleField.setEnabled(false);
-				this.usernameField.setEnabled(false);
+			this.roleField.setEnabled(false);
+			this.usernameField.setEnabled(false);
 		}
-		
+
 		// default zone: system default
 		if (getModel().getObject().getZoneId() == null)
 			getModel().getObject().setZoneId(ZoneId.systemDefault().getId());
@@ -211,7 +208,6 @@ public class UserEditor extends ObjectEditor<User> {
 	protected java.util.Optional<io.demo.model.User> getSessionUser() {
 		return io.demo.web.WebSessionUser.get();
 	}
-
 
 	protected UserDBService getUserDBService() {
 		return (UserDBService) ServiceLocator.getInstance().getBean(UserDBService.class);

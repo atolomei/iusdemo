@@ -88,15 +88,19 @@ public class PJSFSentenciaService extends BaseService {
 	 * to {@link #getAnalysis} is cheap.
 	 */
 	public void prefetchAnalysis(String ragDocumentId, Query query, User user, String sessionId) {
+		prefetchAnalysis(ragDocumentId, query, getSettings().getMainLlm(), getSettings().getMainModel(), user, sessionId);
+	}
+
+	public void prefetchAnalysis(String ragDocumentId, Query query, String llm, String model, User user, String sessionId) {
 
 		if (ragDocumentId == null || ragDocumentId.isBlank() || query == null )
 			return;
 
-		logger.debug("prefetchAnalysis: ragDocumentId=" + ragDocumentId + " query=" + query);
+		logger.debug("prefetchAnalysis: ragDocumentId=" + ragDocumentId + " query=" + query + " llm=" + llm);
 		
-		pending.computeIfAbsent(key(ragDocumentId, query.getId().toString()), k -> CompletableFuture.supplyAsync(() -> {
+		pending.computeIfAbsent(key(ragDocumentId, query.getId().toString(), llm), k -> CompletableFuture.supplyAsync(() -> {
 			try {
-				return legalSearchService.analyzeDocumentResponse(ragDocumentId, query, user, sessionId);
+				return legalSearchService.analyzeDocumentResponse(ragDocumentId, query, llm, model, user, sessionId);
 			} finally {
 				// remove after completion: subsequent calls hit the LegalSearchService cache
 				pending.remove(k);
@@ -110,19 +114,23 @@ public class PJSFSentenciaService extends BaseService {
 	 * server directly).
 	 */
 	public DocumentAnalysisResponse getAnalysis(String ragDocumentId, Query query, User user, String sessionId) {
+		return getAnalysis(ragDocumentId, query, getSettings().getMainLlm(), getSettings().getMainModel(), user, sessionId);
+	}
 
-		CompletableFuture<DocumentAnalysisResponse> future = pending.get(key(ragDocumentId, query.getId().toString()));
+	public DocumentAnalysisResponse getAnalysis(String ragDocumentId, Query query, String llm, String model, User user, String sessionId) {
+
+		CompletableFuture<DocumentAnalysisResponse> future = pending.get(key(ragDocumentId, query.getId().toString(), llm));
 
 		if (future != null) {
 			logger.debug("future ok");
 			return future.join();
 		}
 		
-		return legalSearchService.analyzeDocumentResponse(ragDocumentId, query, user, sessionId);
+		return legalSearchService.analyzeDocumentResponse(ragDocumentId, query, llm, model, user, sessionId);
 	}
 
-	private String key(String ragDocumentId, String query) {
-		return ragDocumentId + "||" + query;
+	private String key(String ragDocumentId, String query, String llm) {
+		return ragDocumentId + "||" + query + "||" + llm;
 	}
 
 	@PreDestroy

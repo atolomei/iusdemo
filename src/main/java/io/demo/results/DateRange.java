@@ -96,6 +96,34 @@ public enum DateRange {
 		}
 	}
 	
+	/**
+	 * Estimates the range from a {@code from} date and the {@code to} date of the
+	 * query (null -> current day). A null {@code from} -> {@link #ALL}.
+	 */
+	public static DateRange estimate(OffsetDateTime from, OffsetDateTime to) {
+		if (from == null)
+			return ALL;
+		try {
+			ZoneId zone = ZoneId.systemDefault();
+			LocalDate fromDate = from.atZoneSameInstant(zone).toLocalDate();
+			LocalDate ref = (to != null ? to.atZoneSameInstant(zone) : java.time.ZonedDateTime.now(zone)).toLocalDate();
+			DateRange best = ALL;
+			long bestDiff = Long.MAX_VALUE;
+			for (DateRange r : values()) {
+				if (r == ALL)
+					continue;
+				long diff = Math.abs(java.time.temporal.ChronoUnit.DAYS.between(r.getFromDate(ref), fromDate));
+				if (diff < bestDiff) {
+					bestDiff = diff;
+					best = r;
+				}
+			}
+			return best;
+		} catch (Exception e) {
+			return ALL;
+		}
+	}
+
 	public static DateRange fromKey(String key) {
 		if (key != null)
 			for (DateRange r : values())

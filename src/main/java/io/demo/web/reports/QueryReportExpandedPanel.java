@@ -70,8 +70,8 @@ public class QueryReportExpandedPanel extends ModelPanel<Query> {
 		add(new Label("duration", formatDuration(query.getDurationMillisecs())));
 		add(new Label("lastModified", query.getLastModified() != null ? getDateTimeService().format(query.getLastModified()) : "-"));
 
-		add(new Label("dateRange", io.demo.results.DateRange.fromOrdinal(query.getDateRangeOption()).getLabel()));
-		add(new Label("subject",  io.demo.results.SubjectOption.fromOrdinal(query.getSubjectOption())));
+		add(new Label("dateRange", query.resolveDateRange().getLabel()));
+		add(new Label("subject", ((io.demo.service.JudicialCatalogService) io.demo.service.ServiceLocator.getInstance().getBean(io.demo.service.JudicialCatalogService.class)).findMateria(query.getSubjectId()).getLabel()));
 		add(new Label("reasoningEffort", io.demo.results.ReasoningEffortOption.fromOrdinal(query.getReasoningEffortOption())));
 		
 		

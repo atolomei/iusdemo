@@ -57,7 +57,8 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 
 	private static final DateTimeFormatter FECHA_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-	private State state = State.ANALYSIS_NOT_SHOWN;
+	private AnalysisSection mainSection;
+	private AnalysisSection secondarySection;
 
 	private enum State {
 		ANALYSIS_NOT_SHOWN, ANALYSIS_SHOWN;
@@ -136,14 +137,18 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 		};
 		sumariosLookupContainer.setOutputMarkupPlaceholderTag(true);
 
-		AjaxLink<Void> showSumarios = new AjaxLink<Void>("showSumarios") {
+		// lazy: the external server is called only after this click (the models
+		// are read only while the container is visible); busy indicator meanwhile
+		AjaxLink<Void> showSumarios = new IndicatingAjaxLink<Void>("showSumarios") {
 			private static final long serialVersionUID = 1L;
 
 			@Override
 			public void onClick(AjaxRequestTarget target) {
 				sumariosShown = true;
+				sentenciaModel.detach();
 				target.add(sumariosLookupContainer);
 				target.add(sumariosContainer);
+				target.add(AnalysisPanel.this.get("error"));
 			}
 		};
 		sumariosLookupContainer.add(showSumarios);
@@ -223,6 +228,7 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 				sumariosShown = false;
 				target.add(sumariosLookupContainer);
 				target.add(sumariosContainer);
+				target.add(AnalysisPanel.this.get("error"));
 			}
 		};
 		sumariosContainer.add(closeSumarios);
@@ -426,59 +432,14 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 		normasContainer.add(closeCitas);
 */
 
-		// --- "Por qué es relevante ?" (analysis) ---------------------------
+		// --- "Por qué es relevante ?" (analysis): one section per llm ------
+		// the main and secondary llm sections differ only in the llm parameter
 
-		// visible only if the user enabled "show analysis"
-		analysisLookupContainer = new WebMarkupContainer("analysisLookupContainer") {
-			private static final long serialVersionUID = 1L;
+		mainSection = new AnalysisSection("", getSettingsService().getMainLlm(), getSettingsService().getMainModel());
+		mainSection.init();
 
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				setVisible(getUserSettingsService().isShowAnalysis() && getState() == State.ANALYSIS_NOT_SHOWN);
-			}
-		};
-		analysisLookupContainer.setOutputMarkupPlaceholderTag(true);
-
-		// working indicator: busy spinner while the analysis is generated
-		AjaxLink<Void> showAnalysis = new IndicatingAjaxLink<Void>("show") {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public void onClick(AjaxRequestTarget target) {
-
-				logger.debug("show analysis for document " + AnalysisPanel.this.getModel().getObject().getId());
-
-				// register that the "Por qué es relevante ?" panel was opened
-				logRelevantOpened();
-
-				long start = System.currentTimeMillis();
-				generateAnalysis();
-				logger.debug("analysis generated in " + (System.currentTimeMillis() - start) + " ms");
-
-				state = State.ANALYSIS_SHOWN;
-				target.add(analysisLookupContainer);
-				target.add(analysisContainer);
-			}
-		};
-		analysisLookupContainer.add(showAnalysis);
-		add(analysisLookupContainer);
-
-		// visible only if the user enabled "show analysis"
-		analysisContainer = new WebMarkupContainer("analysisContainer") {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				setVisible(getUserSettingsService().isShowAnalysis() && getState() == State.ANALYSIS_SHOWN);
-			}
-		};
-		analysisContainer.setOutputMarkupPlaceholderTag(true);
-		add(analysisContainer);
-
-		analysisContainer.add(new InvisiblePanel("analysis"));
-		analysisContainer.add(new InvisiblePanel("noInfoAnalysis"));
+		secondarySection = new AnalysisSection("2", getSettingsService().getSecondaryLlm(), getSettingsService().getSecondaryModel());
+		secondarySection.init();
 
 		// error panel: shown when the sentencia could not be retrieved from the
 		// external PJSF server (timeout / server error)
@@ -495,6 +456,9 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 
 			@Override
 			public boolean isVisible() {
+				// lazy: do not call the external server until Sumarios is clicked
+				if (!sumariosShown)
+					return false;
 				sentenciaModel.getObject();
 				return sentenciaError != null;
 			}
@@ -542,81 +506,189 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 		}
 	}
 
-	protected void generateAnalysis() {
+	/**
+	 * "Por qué es relevante ?" section for one llm: a lookup link and a lazy
+	 * container. The panel has two of them (main and secondary llm); they differ
+	 * only in the {@code llm} parameter sent to the server.
+	 */
+	private class AnalysisSection implements java.io.Serializable {
 
-		try {
+		private static final long serialVersionUID = 1L;
 
-			IModel<String> s = getAnalysisModel();
+		private final String idSuffix;
+		private final String llm;
+		private final String llmModel;
+		private State state = State.ANALYSIS_NOT_SHOWN;
+		private String error;
 
-			String analysisText = s.getObject();
+		private WebMarkupContainer lookupContainer;
+		private WebMarkupContainer container;
 
-			Label analysis = new Label("analysis", Model.of(analysisText)) {
+		/** detachable, so it is not serialized; the server is called only when first read */
+		private final IModel<RAGDocumentAnalysisConverter> converter = new LoadableDetachableModel<RAGDocumentAnalysisConverter>() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected RAGDocumentAnalysisConverter load() {
+
+				error = null;
+
+				T documento = AnalysisPanel.this.getModel().getObject();
+				String ragDocumentId = documento.getRagDocumentId();
+
+				if (ragDocumentId != null && !ragDocumentId.isBlank() && queryModel != null) {
+					logger.debug("analyzing document " + documento.getId() + " with RAG document id " + ragDocumentId + " llm " + llm + " and query: " + queryModel.getObject().getQuery());
+					try {
+						DocumentAnalysisResponse response = getPJSFSentenciaService().getAnalysis(ragDocumentId, queryModel.getObject(), llm, llmModel, getSessionUser().get(), getSession().getId());
+						return new RAGDocumentAnalysisConverter(response);
+					} catch (Exception e) {
+						logger.error(e, "could not get the document analysis (RAG server unavailable?) llm " + llm);
+						error = "No se pudo obtener el análisis del documento (servidor no disponible) <br/>" + e.getMessage();
+						return new RAGDocumentAnalysisConverter((String) null);
+					}
+				}
+				return new RAGDocumentAnalysisConverter((String) null);
+			}
+		};
+
+		AnalysisSection(String idSuffix, String llm, String model) {
+			this.idSuffix = idSuffix;
+			this.llm = llm;
+			this.llmModel=model;
+		}
+
+		void init() {
+
+			// visible only if the user enabled "show analysis"
+			lookupContainer = new WebMarkupContainer("analysisLookupContainer" + idSuffix) {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void onConfigure() {
+					super.onConfigure();
+					setVisible(getUserSettingsService().isShowAnalysis() && AnalysisSection.this.state == State.ANALYSIS_NOT_SHOWN);
+				}
+			};
+			lookupContainer.setOutputMarkupPlaceholderTag(true);
+
+			// working indicator: busy spinner while the analysis is generated
+			AjaxLink<Void> show = new IndicatingAjaxLink<Void>("show") {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				public void onClick(AjaxRequestTarget target) {
+
+					logger.debug("show analysis (llm " + llm + ") for document " + AnalysisPanel.this.getModel().getObject().getId());
+
+					// register that the "Por qué es relevante ?" panel was opened
+					logRelevantOpened();
+
+					long start = System.currentTimeMillis();
+					generate();
+					logger.debug("analysis generated in " + (System.currentTimeMillis() - start) + " ms (llm " + llm + ")");
+
+					AnalysisSection.this.state = State.ANALYSIS_SHOWN;
+					target.add(lookupContainer);
+					target.add(container);
+				}
+			};
+			lookupContainer.add(show);
+			AnalysisPanel.this.add(lookupContainer);
+
+			container = new WebMarkupContainer("analysisContainer" + idSuffix) {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void onConfigure() {
+					super.onConfigure();
+					setVisible(getUserSettingsService().isShowAnalysis() && AnalysisSection.this.state == State.ANALYSIS_SHOWN);
+				}
+			};
+			container.setOutputMarkupPlaceholderTag(true);
+			AnalysisPanel.this.add(container);
+
+			container.add(new InvisiblePanel("analysis"));
+			container.add(new InvisiblePanel("noInfoAnalysis"));
+		}
+
+		void detach() {
+			converter.detach();
+		}
+
+		private boolean hasAnalysis() {
+			String analysis = converter.getObject().getAnalysis();
+			return analysis != null && !analysis.isBlank();
+		}
+
+		private String analysisHtml() {
+			String mds = converter.getObject().getAnalysis();
+			String r = MarkdownUtil.markdownToHtml(mds);
+			String m = "<p><span style=\"font-size:0.85em;\"><i>" + llm +" - " + llmModel + "</i></span></p>";
+			return r + m;
+		}
+
+		private void generate() {
+
+			try {
+				Label analysis = new Label("analysis", Model.of(analysisHtml())) {
+					private static final long serialVersionUID = 1L;
+
+					@Override
+					public boolean isVisible() {
+						return hasAnalysis();
+					}
+				};
+				analysis.setEscapeModelStrings(false);
+				container.addOrReplace(analysis);
+			} catch (Exception e) {
+				logger.error(e);
+				Label err = new Label("analysis", "Error al obtener el análisis del documento: " + e.getMessage());
+				err.setEscapeModelStrings(false);
+				container.addOrReplace(err);
+			}
+
+			// shown when there is no analysis: "no info", or the error message (in
+			// place of the real data) if the RAG server could not be reached
+			Label noInfoAnalysis = new Label("noInfoAnalysis", new LoadableDetachableModel<String>() {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected String load() {
+					hasAnalysis(); // resolves the converter, sets error
+					return error != null ? error : NO_INFO;
+				}
+			}) {
 				private static final long serialVersionUID = 1L;
 
 				@Override
 				public boolean isVisible() {
-					return hasAnalysis();
+					return !hasAnalysis();
+				}
+
+				@Override
+				protected void onConfigure() {
+					super.onConfigure();
+					hasAnalysis();
+					add(new org.apache.wicket.AttributeModifier("class", error != null ? "text-danger" : ""));
 				}
 			};
-			analysis.setEscapeModelStrings(false);
-			analysisContainer.addOrReplace(analysis);
-		} catch (Exception e) {
-			logger.error(e);
-			Label error = new Label("analysis", "Error al obtener el análisis del documento: " + e.getMessage());
-			error.setEscapeModelStrings(false);
-			analysisContainer.addOrReplace(error);
+			noInfoAnalysis.setEscapeModelStrings(false);
+			container.addOrReplace(noInfoAnalysis);
+
+			AjaxLink<Void> close = new AjaxLink<Void>("close") {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				public void onClick(AjaxRequestTarget target) {
+					AnalysisSection.this.state = State.ANALYSIS_NOT_SHOWN;
+					target.add(lookupContainer);
+					target.add(container);
+				}
+			};
+			container.addOrReplace(close);
 		}
-
-		// shown when there is no analysis: "no info", or the error message (in
-		// place of the real data) if the RAG server could not be reached
-		Label noInfoAnalysis = new Label("noInfoAnalysis", new LoadableDetachableModel<String>() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			protected String load() {
-				hasAnalysis(); // resolves converterModel, sets analysisError
-				return analysisError != null ? analysisError : NO_INFO;
-			}
-		}) {
-
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public boolean isVisible() {
-				return !hasAnalysis();
-			}
-
-			@Override
-			protected void onConfigure() {
-				super.onConfigure();
-				hasAnalysis();
-				add(new org.apache.wicket.AttributeModifier("class", analysisError != null ? "text-danger" : ""));
-			}
-		};
-		
-		noInfoAnalysis.setEscapeModelStrings(false);
-		analysisContainer.addOrReplace(noInfoAnalysis);
-
-		AjaxLink<Void> close = new AjaxLink<Void>("close") {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public void onClick(AjaxRequestTarget target) {
-
-				state = State.ANALYSIS_NOT_SHOWN;
-				target.add(analysisLookupContainer);
-				target.add(analysisContainer);
-			}
-		};
-
-		analysisContainer.addOrReplace(close);
-
 	}
 
-	protected State getState() {
-		return state;
-
-	}
 
 	// --- PJSFSentencia models ---------------------------------------------
 
@@ -850,27 +922,6 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 		}
 	};
 
-	/**
-	 * Analysis of the document: if the document has a RAG document id and a query
-	 * was provided, the answer is obtained from
-	 * {@link LegalSearchService#analyzeDocumentResponse(String, String)} (cached)
-	 * and parsed by a {@link RAGDocumentAnalysisConverter}.
-	 */
-	protected IModel<String> getAnalysisModel() {
-		return new LoadableDetachableModel<String>() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			protected String load() {
-
-				String mds = converterModel.getObject().getAnalysis();
-				String r = MarkdownUtil.markdownToHtml(mds);
-				String m = "<p><span style=\"font-size:0.85em;\">Software de inferencia. <i>" + getSettingsService().getRagLlm() + "</i></span></p>";
-
-				return r + m;
-			}
-		};
-	}
 
 	/** Jurisprudential citations parsed from the RAG document analysis. */
 	protected IModel<List<String>> getFallosModel() {
@@ -906,10 +957,6 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 		return result;
 	}
 
-	protected boolean hasAnalysis() {
-		String analysis = converterModel.getObject().getAnalysis();
-		return analysis != null && !analysis.isBlank();
-	}
 
 	/**
 	 * Trims the text at {@code maxWords} words, appending "..." if the text is
@@ -927,6 +974,10 @@ public class AnalysisPanel<T extends RAGDocumento> extends ModelPanel<T> {
 	@Override
 	public void onDetach() {
 		converterModel.detach();
+		if (mainSection != null)
+			mainSection.detach();
+		if (secondarySection != null)
+			secondarySection.detach();
 		sentenciaModel.detach();
 		sumariosKbeeModel.detach();
 

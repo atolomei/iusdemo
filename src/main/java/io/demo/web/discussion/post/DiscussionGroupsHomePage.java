@@ -25,7 +25,7 @@ import io.wktui.nav.toolbar.ToolbarItem;
 
 /**
  * Discussion groups of the user (left) and the messages of the selected group
- * (right).  
+ * (right).
  *
  * The header has the breadcrumb on the left and the view mode (one panel / two
  * panels) on the right.
@@ -64,7 +64,6 @@ public class DiscussionGroupsHomePage extends DiscussionMessagesBasePage {
 	private WebMarkupContainer messagesContainer;
 	private DiscussionGroupsContainer groupsPanel;
 	private PostsContainer messagesPanel;
-
 	private DiscussionLayoutToolbarItem layoutItem;
 
 	public DiscussionGroupsHomePage() {
@@ -77,7 +76,15 @@ public class DiscussionGroupsHomePage extends DiscussionMessagesBasePage {
 
 	@Override
 	public boolean canAccess(Optional<User> ouser) {
-		return ouser.isPresent() && ouser.get().getRole() != null;
+
+		if (ouser.isEmpty())
+			return false;
+
+		if (!getServerConfiguration().getDiscussionGroupsEnabled()) {
+			return (isRoot(ouser)) || isAdmin(ouser);
+		}
+
+		return ouser.get().getRole() != null;
 	}
 
 	@Override

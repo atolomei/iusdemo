@@ -74,13 +74,11 @@ import jakarta.persistence.Transient;
  * 
  */
 
-
 @Entity
 @Table(name = "stat")
 @JsonInclude(Include.NON_NULL)
 public class Stat extends JsonObject implements Identifiable {
 
-	
 	/* jackson 3 */
 	@JsonIgnore
 	static final private ObjectMapper hb6mapper = new DemoObjectMapper();
@@ -106,7 +104,6 @@ public class Stat extends JsonObject implements Identifiable {
 	@Column(name = "page_id")
 	private String pageId;
 
-	
 	@Column(name = "session_id")
 	public String sessionId;
 
@@ -126,9 +123,10 @@ public class Stat extends JsonObject implements Identifiable {
 
 	@Column(name = "documentId")
 	private String documentId;
-	
-	
-	/** id of the query (query table) for {@link #ACTION_QUERY} stats; no foreign key */
+
+	/**
+	 * id of the query (query table) for {@link #ACTION_QUERY} stats; no foreign key
+	 */
 	@Column(name = "queryid")
 	private Long queryId;
 
@@ -142,18 +140,15 @@ public class Stat extends JsonObject implements Identifiable {
 
 	public static final String ACTION_QUERY = "QUERY";
 	public static final String ACTION_SIGNIN = "SIGNIN";
-	public static final String ACTION_VIEW_DOCUMENT= "VIEW_DOC";
+	public static final String ACTION_VIEW_DOCUMENT = "VIEW_DOC";
 	/** the user opened the "Por qué es relevante" panel of a document */
 	public static final String ACTION_RELEVANT = "RELEVANT";
-	public static final String DOCUMENT= "DOC";
+	public static final String DOCUMENT = "DOC";
 
-	
-	
 	public static String getIcon() {
 		return Icons.Stat;
 	}
-	
-	
+
 	public String getAction() {
 		return action;
 	}
@@ -296,11 +291,9 @@ public class Stat extends JsonObject implements Identifiable {
 		return null;
 	}
 
-
 	public String getDocumentId() {
 		return documentId;
 	}
-
 
 	public void setDocumentId(String documentId) {
 		this.documentId = documentId;

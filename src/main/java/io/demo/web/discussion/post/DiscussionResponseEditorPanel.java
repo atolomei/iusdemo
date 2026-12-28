@@ -101,9 +101,9 @@ this.displayName = displayName;
 		}
 
 		try {
-			DiscussionUser author = getAteneoDataService().resolveUser(username, displayName);
+			DiscussionUser author = getDiscussionDataService().resolveUser(username, displayName);
 
-			DiscussionResponse r = getAteneoDataService().addResponse(discussionId, md, author);
+			DiscussionResponse r = getDiscussionDataService().addResponse(discussionId, md, author);
 
 			editor.setMarkdown(target, "");
 			target.add(feedback);
@@ -116,7 +116,7 @@ this.displayName = displayName;
 		}
 	}
 
-	private DiscussionDataService getAteneoDataService() {
+	private DiscussionDataService getDiscussionDataService() {
 		return (DiscussionDataService) ServiceLocator.getInstance().getBean(DiscussionDataService.class);
 	}
 }

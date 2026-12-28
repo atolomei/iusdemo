@@ -62,12 +62,18 @@ public class GlobalTopPanel extends ModelPanel<User> {
 
 		// global hamburger main menu
 		MainMenu mainMenu = new MainMenu("mainMenu");
+		
+		
+		//mainMenu.addLink(Model.of("Search"), "/search");
+		
 		mainMenu.addLink(Model.of("Portada"), "/home");
 
-		mainMenu.addTitle(Model.of("Foros de discusión"));
-		mainMenu.addLink(Model.of("Consultas"), "/discussion/queries");
-		mainMenu.addLink(Model.of("Grupos"), "/discussion/groups");
-		
+		if (getServerConfiguration().getDiscussionGroupsEnabled() || isRoot() || isAdmin()) {
+			mainMenu.addTitle(Model.of("Grupos de discusión"));
+			mainMenu.addLink(Model.of("Consultas"), "/discussion/queries");
+			mainMenu.addLink(Model.of("Grupos"), "/discussion/groups");
+		}
+
 		if (isRoot() || isAdmin()) {
 
 			// mainMenu.addLink(Model.of("Configuration"), "#");
@@ -94,6 +100,8 @@ public class GlobalTopPanel extends ModelPanel<User> {
 
 		// mainMenu.addLink(Model.of("Configuration"), "#");
 		add(mainMenu);
+
+		add(new RecentQueriesTopPanel("recentQueriesTopPanel", getModel()));
 
 		this.userGlobalTopPanel = new UserGlobalTopPanel("userGlobalTopPanel", getModel());
 		add(this.userGlobalTopPanel);

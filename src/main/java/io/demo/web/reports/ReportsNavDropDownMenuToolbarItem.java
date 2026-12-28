@@ -33,6 +33,8 @@ public class ReportsNavDropDownMenuToolbarItem extends DropDownMenuToolbarItem<V
 		addPanelItem(ReportsPage.TAB_VISITS);
 		addPanelItem(ReportsPage.TAB_QUERIES);
 		addPanelItem(ReportsPage.TAB_FEEDBACK);
+		addSeparator();
+		addPanelItem(ReportsPage.TAB_TOKENS);
 	}
 
 	private void addSeparator() {

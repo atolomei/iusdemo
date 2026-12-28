@@ -48,9 +48,13 @@ public class UserPage extends DemoObjectPage<User> {
 
 	public static final String TAB_INFO = "info";
 	public static final String TAB_PASSWORD = "password";
+	public static final String TAB_NOTIFICATIONS = "notifications";
+	public static final String TAB_PREFERENCES = "preferences";
 
 	private UserEditor editor;
 	private UserPasswordEditor passwordEditor;
+	private UserNotificationsEditor notificationsEditor;
+	private UserPreferencesEditor preferencesEditor;
 
 	private boolean isMyAccount = false;
 
@@ -135,6 +139,24 @@ public class UserPage extends DemoObjectPage<User> {
 			}
 		});
 
+		tabs.add(new NamedTab(getLabel("notifications"), TAB_NOTIFICATIONS) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public WebMarkupContainer getPanel(String panelId) {
+				return getNotificationsEditor(panelId);
+			}
+		});
+
+		tabs.add(new NamedTab(getLabel("preferences"), TAB_PREFERENCES) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public WebMarkupContainer getPanel(String panelId) {
+				return getPreferencesEditor(panelId);
+			}
+		});
+
 		if (getStartTab() == null)
 			setStartTab(TAB_INFO);
 
@@ -191,6 +213,55 @@ public class UserPage extends DemoObjectPage<User> {
 			};
 			edit.setAlign(Align.TOP_LEFT);
 			items.add(edit);
+		
+
+	} else if (TAB_NOTIFICATIONS.equals(tab.getName())) {
+
+		AjaxButtonToolbarItem<User> edit = new AjaxButtonToolbarItem<User>() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected void onCick(AjaxRequestTarget target) {
+				UserPage.this.notificationsEditor.onEdit(target);
+			}
+
+			@Override
+			public IModel<String> getButtonLabel() {
+				return getLabel("edit");
+			}
+
+			@Override
+			public boolean isVisible() {
+				return UserPage.this.notificationsEditor != null && UserPage.this.notificationsEditor.hasWritePermission();
+			}
+		};
+		edit.setAlign(Align.TOP_LEFT);
+		items.add(edit);
+	}
+	
+
+		if (TAB_PREFERENCES.equals(tab.getName())) {
+
+			AjaxButtonToolbarItem<User> edit = new AjaxButtonToolbarItem<User>() {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				protected void onCick(AjaxRequestTarget target) {
+					UserPage.this.preferencesEditor.onEdit(target);
+				}
+
+				@Override
+				public IModel<String> getButtonLabel() {
+					return getLabel("edit");
+				}
+
+				@Override
+				public boolean isVisible() {
+					return UserPage.this.preferencesEditor != null && UserPage.this.preferencesEditor.hasWritePermission();
+				}
+			};
+			edit.setAlign(Align.TOP_LEFT);
+			items.add(edit);
 		}
 
 		return items;
@@ -212,7 +283,7 @@ public class UserPage extends DemoObjectPage<User> {
 			@Override
 			public void onEvent(MenuAjaxEvent event) {
 				logger.debug(event.toString());
-				if (TAB_INFO.equals(event.getName()) || TAB_PASSWORD.equals(event.getName()))
+				if (TAB_INFO.equals(event.getName()) || TAB_PASSWORD.equals(event.getName()) || TAB_NOTIFICATIONS.equals(event.getName()) || TAB_PREFERENCES.equals(event.getName()))
 					UserPage.this.togglePanel(event.getName(), event.getTarget());
 			}
 
@@ -260,5 +331,17 @@ public class UserPage extends DemoObjectPage<User> {
 		if (this.passwordEditor == null)
 			this.passwordEditor = new UserPasswordEditor(id, getModel());
 		return this.passwordEditor;
+	}
+
+	private UserPreferencesEditor getPreferencesEditor(String id) {
+		if (this.preferencesEditor == null)
+			this.preferencesEditor = new UserPreferencesEditor(id, getModel());
+		return this.preferencesEditor;
+	}
+
+	private UserNotificationsEditor getNotificationsEditor(String id) {
+		if (this.notificationsEditor == null)
+			this.notificationsEditor = new UserNotificationsEditor(id, getModel());
+		return this.notificationsEditor;
 	}
 }

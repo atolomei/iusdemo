@@ -12,4 +12,13 @@ public record SearchAuditRequest(
 		OffsetDateTime to,
 		Integer limit,
 		Integer offset) {
+
+
+public String toString() {
+		return "SearchAuditRequest [user=" + user + ", from=" + from + ", to=" + to + ", limit=" + limit + ", offset="
+				+ offset + "]";
+	}
+
+
 }
+

@@ -33,21 +33,23 @@ import io.demo.discussion.model.ResourceRole;
 import io.demo.model.DemoDBObject;
 import io.demo.model.ObjectState;
 import io.demo.model.User;
-import io.demo.model.ateneo.repository.PGDiscussionGroupMemberRepository;
-import io.demo.model.ateneo.repository.PGDiscussionGroupRepository;
-import io.demo.model.ateneo.repository.PGDiscussionPostRepository;
-import io.demo.model.ateneo.repository.PGDiscussionReferenceRepository;
-import io.demo.model.ateneo.repository.PGDiscussionResourceRepository;
 import io.demo.model.discussion.entity.PGDiscussionGroup;
 import io.demo.model.discussion.entity.PGDiscussionGroupMember;
 import io.demo.model.discussion.entity.PGDiscussionPost;
 import io.demo.model.discussion.entity.PGDiscussionReference;
 import io.demo.model.discussion.entity.PGDiscussionResource;
+import io.demo.model.discussion.repository.PGDiscussionGroupMemberRepository;
+import io.demo.model.discussion.repository.PGDiscussionGroupRepository;
+import io.demo.model.discussion.repository.PGDiscussionPostRepository;
+import io.demo.model.discussion.repository.PGDiscussionReferenceRepository;
+import io.demo.model.discussion.repository.PGDiscussionResourceRepository;
 import io.demo.model.social.model.ContentSocialSummary;
 import io.demo.model.social.service.ContentSocialService;
 import io.demo.model.social.service.SocialAuditSupport;
+import io.demo.service.NotificationsService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 
 /**
  * PostgreSQL implementation of {@link DiscussionDataService}. TEMPORARY: it is
@@ -74,13 +76,15 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 	private final UserDirectory userDirectory;
 	private final ContentSocialService socialService;
 	private final SocialAuditSupport audit;
+	private final NotificationsService notificationsService;
 
 	@PersistenceContext
 	private EntityManager em;
 
 	public PostgresDiscussionDataService(PGDiscussionGroupRepository groupRepo, PGDiscussionGroupMemberRepository memberRepo, PGDiscussionPostRepository postRepo,
 			PGDiscussionResourceRepository resourceRepo, PGDiscussionReferenceRepository referenceRepo, UserDirectory userDirectory, ContentSocialService socialService,
-			SocialAuditSupport audit) {
+			SocialAuditSupport audit, NotificationsService notificationsService) {
+		this.notificationsService = notificationsService;
 		this.groupRepo = groupRepo;
 		this.memberRepo = memberRepo;
 		this.postRepo = postRepo;
@@ -127,6 +131,110 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 		if (ids.isEmpty())
 			return List.of();
 		return buildDiscussions(postRepo.findDiscussions(ids), false);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<Discussion> findDiscussions(DiscussionQuery query, long offset, long limit) {
+		if (query == null || limit <= 0)
+			return List.of();
+		TypedQuery<PGDiscussionPost> q = discussionQuery("select p", query, true, PGDiscussionPost.class);
+		if (q == null)
+			return List.of();
+		q.setFirstResult((int) Math.max(0, offset));
+		q.setMaxResults((int) limit);
+		return buildDiscussions(q.getResultList(), false);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public long countDiscussions(DiscussionQuery query) {
+		if (query == null)
+			return 0;
+		TypedQuery<Long> q = discussionQuery("select count(p)", query, false, Long.class);
+		return q == null ? 0 : q.getSingleResult();
+	}
+
+	/**
+	 * Builds the (filtered, optionally sorted) discussions query. All the work
+	 * (search, status, my content, social data, sort) is done by the database.
+	 *
+	 * @return null if the criteria can not match anything
+	 */
+	private <R> TypedQuery<R> discussionQuery(String select, DiscussionQuery query, boolean sorted, Class<R> type) {
+
+		Set<String> wanted = new HashSet<>(query.getGroupIds());
+		List<Long> groupIds = groupRepo.findAllByOrderByIdAsc().stream().filter(g -> wanted.contains(g.getKbeeid())).map(PGDiscussionGroup::getId).toList();
+		if (groupIds.isEmpty())
+			return null;
+
+		final String activeResponse = "r.kind = 'RESPONSE' and coalesce(r.deleted, false) = false";
+
+		StringBuilder jpql = new StringBuilder(select);
+		jpql.append(" from PGDiscussionPost p where p.kind = 'DISCUSSION' and coalesce(p.deleted, false) = false and p.groupId in :groupIds");
+		Map<String, Object> params = new HashMap<>();
+		params.put("groupIds", groupIds);
+
+		if (query.hasSearch()) {
+			String s = query.getSearch().trim().toLowerCase(java.util.Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
+			jpql.append(" and lower(p.name) like :search escape '!'");
+			params.put("search", "%" + s + "%");
+		}
+
+		if (query.getStatus() != DiscussionQuery.StatusFilter.ALL) {
+			jpql.append(" and p.status = :status");
+			params.put("status", query.getStatus().name());
+		}
+
+		if (query.getMyContent() != DiscussionQuery.MyContent.ALL) {
+
+			Optional<DiscussionUser> u = query.getUserId() == null || query.getUserId().isBlank() ? Optional.empty() : userDirectory.findById(query.getUserId());
+			if (u.isEmpty())
+				return null;
+
+			switch (query.getMyContent()) {
+			case MY_POSTS:
+				jpql.append(" and p.authorId = :me");
+				params.put("me", u.get().getLocalId());
+				break;
+			case MY_RESPONSES:
+				jpql.append(" and exists (select 1 from PGDiscussionPost r where " + activeResponse + " and r.discussionId = p.id and r.authorId = :me)");
+				params.put("me", u.get().getLocalId());
+				break;
+			case MY_STARRED:
+				// the discussion itself, or any of its responses, starred by the user
+				jpql.append(" and exists (select 1 from ContentUpvote v where v.userId = :userId and (v.contentId = p.kbeeid or v.contentId in "
+						+ "(select r.kbeeid from PGDiscussionPost r where " + activeResponse + " and r.discussionId = p.id)))");
+				params.put("userId", query.getUserId());
+				break;
+			default:
+				break;
+			}
+		}
+
+		if (sorted) {
+			jpql.append(" order by ");
+			switch (query.getSort()) {
+			case DATE_CREATED:
+				jpql.append("p.created desc");
+				break;
+			case MOST_RESPONSES:
+				jpql.append("(select count(r) from PGDiscussionPost r where " + activeResponse + " and r.discussionId = p.id) desc, coalesce(p.lastActivityAt, p.created) desc");
+				break;
+			case MOST_VOTES:
+				jpql.append("(select count(v) from ContentUpvote v where v.contentId = p.kbeeid) desc, coalesce(p.lastActivityAt, p.created) desc");
+				break;
+			case LATEST_ACTIVITY:
+			default:
+				jpql.append("coalesce(p.lastActivityAt, p.created) desc");
+				break;
+			}
+			jpql.append(", p.kbeeid asc");
+		}
+
+		TypedQuery<R> q = em.createQuery(jpql.toString(), type);
+		params.forEach(q::setParameter);
+		return q;
 	}
 
 	@Override
@@ -327,7 +435,19 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 		r = postRepo.save(r);
 		d.setLastActivityAt(OffsetDateTime.now());
 		postRepo.save(d);
+
+		// notify the author of the discussion (published in this transaction)
+		if (d.getAuthorId() != null && !d.getAuthorId().equals(r.getAuthorId()))
+			notificationsService.publishResponse(d.getAuthorId(), d.getKbeeid(), r.getKbeeid(), snippet(r.getMarkdown()), r.getCreated());
+
 		return buildResponses(List.of(r), d).get(0);
+	}
+
+	private static String snippet(String markdown) {
+		if (markdown == null)
+			return "";
+		String s = markdown.replaceAll("\\s+", " ").trim();
+		return s.length() <= 200 ? s : s.substring(0, 200) + "...";
 	}
 
 	@Override
@@ -344,6 +464,76 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 		}
 		p = postRepo.save(p);
 		return buildDiscussions(List.of(p), true).get(0);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Moderation */
+	/* ------------------------------------------------------------------ */
+
+	@Override
+	public void deleteDiscussion(String discussionId) {
+		PGDiscussionPost d = discussionOrThrow(discussionId);
+		// all its responses are deleted too
+		for (PGDiscussionPost r : postRepo.findResponses(d.getId()))
+			softDelete(r);
+		softDelete(d);
+	}
+
+	@Override
+	public void deleteResponse(String responseId) {
+		softDelete(responseOrThrow(responseId));
+	}
+
+	private void softDelete(PGDiscussionPost p) {
+		p.setDeleted(Boolean.TRUE);
+		p.setDeletedAt(OffsetDateTime.now());
+		postRepo.save(p);
+	}
+
+	@Override
+	public Discussion markDuplicate(String discussionId, String cause) {
+		PGDiscussionPost p = discussionOrThrow(discussionId);
+		p.setStatus(DiscussionStatus.CLOSED.name());
+		p.setCloseReason(DiscussionCloseReason.DUPLICATE.name());
+		if (p.getClosedAt() == null)
+			p.setClosedAt(OffsetDateTime.now());
+		p.setDuplicateCause(cause);
+		p = postRepo.save(p);
+		return buildDiscussions(List.of(p), true).get(0);
+	}
+
+	@Override
+	public DiscussionResponse markResponseNotAppropriate(String responseId, String cause) {
+		final PGDiscussionPost found = responseOrThrow(responseId);
+		PGDiscussionPost d = postRepo.findById(found.getDiscussionId()).orElseThrow(() -> new NoSuchElementException("Discussion not found -> " + found.getDiscussionId()));
+		found.setInappropriateCause(cause == null || cause.isBlank() ? "-" : cause);
+		PGDiscussionPost r = postRepo.save(found);
+		notificationsService.publishInappropriate(r.getAuthorId(), d.getKbeeid(), r.getKbeeid(), cause);
+		return buildResponses(List.of(r), d).get(0);
+	}
+
+	@Override
+	public void reportDiscussion(String discussionId, DiscussionUser reporter, String cause) {
+		PGDiscussionPost d = discussionOrThrow(discussionId);
+		report(d, d.getKbeeid(), null, reporter, cause);
+	}
+
+	@Override
+	public void reportResponse(String responseId, DiscussionUser reporter, String cause) {
+		PGDiscussionPost r = responseOrThrow(responseId);
+		PGDiscussionPost d = postRepo.findById(r.getDiscussionId()).orElseThrow(() -> new NoSuchElementException("Discussion not found -> " + r.getDiscussionId()));
+		report(d, d.getKbeeid(), r.getKbeeid(), reporter, cause);
+	}
+
+	private void report(PGDiscussionPost discussion, String discussionKbeeid, String responseKbeeid, DiscussionUser reporter, String cause) {
+		DiscussionUser rep = authorOrThrow(reporter);
+		List<Long> adminIds = groupRepo.findById(discussion.getGroupId()).map(g -> buildGroups(List.of(g)).get(0).getAdministrators().stream().map(DiscussionUser::getLocalId).filter(id -> id != null).toList())
+				.orElse(List.of());
+		notificationsService.publishReport(rep.getLocalId(), adminIds, discussionKbeeid, responseKbeeid, cause);
+	}
+
+	private PGDiscussionPost responseOrThrow(String responseId) {
+		return findPost(responseId, PGDiscussionPost.KIND_RESPONSE).orElseThrow(() -> new NoSuchElementException("Response not found -> " + responseId));
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -380,7 +570,7 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 	private Optional<PGDiscussionPost> findPost(String kbeeid, String kind) {
 		if (kbeeid == null)
 			return Optional.empty();
-		return postRepo.findByKbeeid(kbeeid).filter(p -> kind.equals(p.getKind()));
+		return postRepo.findByKbeeid(kbeeid).filter(p -> kind.equals(p.getKind()) && !p.isDeleted());
 	}
 
 	private PGDiscussionGroup groupOrThrow(String groupId) {
@@ -530,6 +720,7 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 			d.setClosedAt(p.getClosedAt());
 			d.setLastActivityAt(p.getLastActivityAt() != null ? p.getLastActivityAt() : p.getCreated());
 			d.setDuplicateOfId(p.getDuplicateOfId());
+			d.setDuplicateCause(p.getDuplicateCause());
 			d.setResponseCount(counts.getOrDefault(p.getId(), 0L).intValue());
 			if (detail)
 				d.getResponses().addAll(buildResponses(postRepo.findResponses(p.getId()), p));
@@ -559,6 +750,7 @@ public class PostgresDiscussionDataService implements DiscussionDataService {
 			r.setDiscussionId(discussion.getKbeeid());
 			r.setDiscussionGroupId(groupKbeeid);
 			r.setReplyToId(p.getReplyToId() == null ? null : kbeeidById.get(p.getReplyToId()));
+			r.setInappropriateCause(p.getInappropriateCause());
 			result.add(r);
 		}
 		return result;

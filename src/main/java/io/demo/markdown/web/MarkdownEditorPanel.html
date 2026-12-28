@@ -2,11 +2,30 @@
 <html xmlns:wicket="http://wicket.apache.org">
 <body>
 	<wicket:panel>
+	
 		<div class="kbee-md-toolbar" role="group" aria-label="Modo de edición" wicket:id="modeToolbar">
 			<button type="button" data-kbee-mode="visual" disabled="disabled">Visual</button>
 			<button type="button" data-kbee-mode="source" disabled="disabled">Markdown</button>
 		</div>
-		<div class="kbee-md-toolbar kbee-md-header" wicket:id="header"></div>
+		
+		
+		<div class="kbee-md-toolbar kbee-md-header" wicket:id="header">
+		
+			<div style="float:left; display: block;">
+				
+				<img wicket:id="headerImage" style="display:inline; float:left;" class="kbee-md-header-avatar" alt="" />
+				
+				<div style="display:inline; float:left;" class="kbee-md-header-text  ms-2" wicket:id="headerTextBlock">
+					<div class="kbee-md-header-name" wicket:id="headerName"></div>
+					<div class="kbee-md-header-ts" wicket:id="headerTimestamp"></div>
+				</div>
+				<span wicket:id="headerText"></span>
+			</div>
+					
+			<div style="margin-left:auto; display:flex; justify-content:flex-end;" wicket:id="menu"></div>
+			
+			
+		</div>
 		<p class="kbee-md-error" role="alert" hidden="hidden"></p>
 		<div class="kbee-md-visual" hidden="hidden"></div>
 		<textarea wicket:id="textarea" class="kbee-md-source" spellcheck="true"></textarea>

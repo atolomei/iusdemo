@@ -138,7 +138,7 @@ public class DemoHomePage extends DemoBasePage {
 
 	static private Logger logger = Logger.getLogger(DemoHomePage.class.getName());
 
-	private SearchFormEditor searchFormEditor;
+	private GeneralSearchFormEditor searchFormEditor;
 	private ResultsPanel<RAGSentencia> resultsPanel;
 
 	private GlobalFooterPanel footerPanel;
@@ -191,7 +191,7 @@ public class DemoHomePage extends DemoBasePage {
 				logger.debug("search event received -> " + event.toString());
 
 				// execute the search and replace the results panel
-				int total = executeSearch(event.getSearchText(), event.getDateRange(), event.getSubjectOption(), event.getReasoningEffortOption());
+				int total = executeSearch(event.getSearchText(), event.getDateRange(), event.getSubjectOption(), event.getJuez(), event.getReasoningEffortOption());
 
 				// Matomo site search tracking (no-op if Matomo is not the active provider)
 				if (total >= 0)
@@ -265,17 +265,22 @@ public class DemoHomePage extends DemoBasePage {
 		container.setOutputMarkupId(true);
 		add(container);
 
-		searchFormEditor = new SearchFormEditor("searchform");
-		container.add(searchFormEditor);
+		SearchFormContainerPanel searchFormContainerPanel = new SearchFormContainerPanel("searchform");
+		searchFormEditor = searchFormContainerPanel.getEditor();
+		container.add(searchFormContainerPanel);
 
 		String query = getPageParameters().get("query").toOptionalString();
 
 		if (query != null && !query.isEmpty()) {
 
 			// restore the toolbar filters from the page parameters (query history)
-			io.demo.results.DateRange dateRange = io.demo.results.DateRange.fromOrdinal(getPageParameters().get("dateRangeOption").toInt(io.demo.results.DateRange.getDefault().ordinal()));
+			String drKey = getPageParameters().get("dateRange").toOptionalString();
+			io.demo.results.DateRange dateRange = (drKey != null) ? io.demo.results.DateRange.fromKey(drKey)
+					: io.demo.results.DateRange.fromOrdinal(getPageParameters().get("dateRangeOption").toInt(io.demo.results.DateRange.getDefault().ordinal()));
 
-			io.demo.results.SubjectOption subjectOption = io.demo.results.SubjectOption.fromOrdinal(getPageParameters().get("subjectOption").toInt(io.demo.results.SubjectOption.getDefault().ordinal()));
+			io.demo.model.catalog.Materia subjectOption = getCatalogService().findMateria(getPageParameters().get("subjectId").toOptionalString());
+
+			io.demo.model.catalog.Juez juez = getCatalogService().findJuez(getPageParameters().get("juezId").toOptionalString());
 
 			io.demo.results.ReasoningEffortOption reasoningEffortOption = io.demo.results.ReasoningEffortOption
 					.fromOrdinal(getPageParameters().get("reasoningEffortOption").toInt(io.demo.results.ReasoningEffortOption.getDefault().ordinal()));
@@ -283,9 +288,12 @@ public class DemoHomePage extends DemoBasePage {
 			// set the toolbar selectors to the restored values
 			searchFormEditor.setDateRange(dateRange);
 			searchFormEditor.setSubjectOption(subjectOption);
+			searchFormEditor.setJuez(juez);
 			searchFormEditor.setReasoningEffortOption(reasoningEffortOption);
 			searchFormEditor.setText(query);
 
+			// the query is executed on this page load: collapse the search form
+			searchFormEditor.setFormCollapsed(true);
 			int total = -1;
 
 			// query clicked in the server's recent queries: show the response
@@ -295,7 +303,7 @@ public class DemoHomePage extends DemoBasePage {
 				total = showStoredSearch(auditId, query);
 
 			if (total < 0)
-				total = executeSearch(query, dateRange, subjectOption, reasoningEffortOption);
+				total = executeSearch(query, dateRange, subjectOption, juez, reasoningEffortOption);
 
 			if (total >= 0) {
 				initialSearchScript = getTrackSiteSearchScript(query, subjectOption != null ? subjectOption.getLabel() : null, total);
@@ -320,15 +328,16 @@ public class DemoHomePage extends DemoBasePage {
 	}
 
 	public int executeSearch(String searchText) {
-		return executeSearch(searchText, null, null, null);
+		return executeSearch(searchText, null, null, null, null);
 	}
 
 	/**
 	 * @return the number of results, or -1 if the search failed
 	 */
-	public int executeSearch(String searchText, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+	public int executeSearch(String searchText, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption, io.demo.model.catalog.Juez juez, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 
 		List<IModel<RAGSentencia>> list = new ArrayList<IModel<RAGSentencia>>();
+		boolean exploreMore = false;
 
 		// honor the user's preference on using the query cache
 		boolean useCache = getSettingsService().isUseCacheQueries();
@@ -344,8 +353,14 @@ public class DemoHomePage extends DemoBasePage {
 			OffsetDateTime fromDate = dateRange != null ? dateRange.getFrom(zoneId) : null;
 			String subject = subjectOption != null ? subjectOption.getLabel() : null;
 
-			getLegalSearchService().search(searchText, fromDate, null, subject, getSessionUser().get(), getSessionId().orElse("no-session"), useCache, dateRange, subjectOption, reasoningEffortOption)
-					.forEach(item -> list.add(new Model<RAGSentencia>(item)));
+			io.demo.service.rag.QueryResponse qr = getLegalSearchService().search(searchText, fromDate, null, subject, getSessionUser().get(), getSessionId().orElse("no-session"), useCache, dateRange, subjectOption, juez,
+					reasoningEffortOption);
+			qr.getResults().forEach(item -> list.add(new Model<RAGSentencia>(item)));
+			exploreMore = qr.isExploreMoreResults();
+			
+			
+			list.forEach(item -> logger.debug("result -> " + item.getObject().getId() + " - " + item.getObject().getTitle()));
+			
 
 		} catch (Exception e) {
 			// the RAG server could not be reached (and the query was not cached):
@@ -364,14 +379,27 @@ public class DemoHomePage extends DemoBasePage {
 		}
 
 		resultsPanel = new ResultsPanel<RAGSentencia>("results", list);
+		resultsPanel.setExploreMoreResults(exploreMore);
 
-		String key = getQueryLogService().queryKey(searchText, dateRange, subjectOption, reasoningEffortOption);
+		// the RAG server already applied the subject (materia) filter: the subject
+		// of each result does not necessarily equal the selected materia label
+		// (e.g. sub-branches of the thesaurus), so it is not filtered again here
+		resultsPanel.setClientFilters(false);
+
+		String key = getQueryLogService().queryKey(searchText, dateRange, subjectOption, juez, reasoningEffortOption);
 
 		Optional<Query> o = getQueryDBService().findByKey(key);
 
 		showResults(o, dateRange, subjectOption, reasoningEffortOption);
 
 		logQueryStat(o);
+
+		// the judge becomes part of the user's history of recent judges
+		try {
+			getSessionUser().ifPresent(u -> ((io.demo.service.JuezHistoryService) io.demo.service.ServiceLocator.getInstance().getBean(io.demo.service.JuezHistoryService.class)).record(u, juez));
+		} catch (Exception e) {
+			logger.error(e, "could not record the judge history");
+		}
 
 		return list.size();
 	}
@@ -407,39 +435,40 @@ public class DemoHomePage extends DemoBasePage {
 	 */
 	public int showStoredSearch(String auditId, String searchText) {
 
-		Optional<List<RAGSentencia>> stored = getLegalSearchService().openRecent(auditId, searchText, getSessionUser().orElse(null), getSessionId().orElse("no-session"));
+		Optional<io.demo.service.rag.QueryResponse> stored = getLegalSearchService().openRecent(auditId, searchText, getSessionUser().orElse(null), getSessionId().orElse("no-session"));
 
 		if (stored.isEmpty())
 			return -1;
 
 		io.demo.service.rag.RagResponse response = getLegalSearchService().getRecentQueriesService().getStoredResponse(auditId);
-		Optional<Query> o = getLegalSearchService().findLoggedRecent(response, searchText);
+		io.demo.service.LegalSearchService.RecentOptions opts = getLegalSearchService().estimateRecentOptions(auditId);
+
+		io.demo.results.DateRange dateRange = (opts != null) ? opts.dateRange() : null;
+
+		Optional<Query> o = getLegalSearchService().findLoggedRecent(response, searchText, opts);
 
 		// ResultsPanel requires a Query: if it could not be logged, fall back to a normal search
 		if (o.isEmpty())
 			return -1;
 
 		List<IModel<RAGSentencia>> list = new ArrayList<IModel<RAGSentencia>>();
-		stored.get().forEach(item -> list.add(new Model<RAGSentencia>(item)));
+		stored.get().getResults().forEach(item -> list.add(new Model<RAGSentencia>(item)));
 
 		resultsPanel = new ResultsPanel<RAGSentencia>("results", list);
 		resultsPanel.setClientFilters(false);
+		resultsPanel.setExploreMoreResults(stored.get().isExploreMoreResults());
 
-		// estimate the toolbar values from the parameters saved with the recent query
-		io.demo.service.RecentQueriesService.RecentQuery recent = getLegalSearchService().getRecentQueriesService().findRecent(auditId);
-
-		io.demo.results.DateRange dateRange = null;
-		io.demo.results.SubjectOption subjectOption = null;
+		// toolbar values estimated from the parameters saved with the recent query
+		io.demo.model.catalog.Materia subjectOption = null;
 		io.demo.results.ReasoningEffortOption reasoningEffortOption = null;
 
-		if (recent != null) {
-			java.util.Map<String, String> params = recent.parameters();
-			dateRange = io.demo.results.DateRange.estimate(params != null ? params.get("fromDate") : null, recent.startedAt());
-			subjectOption = io.demo.results.SubjectOption.fromLabel(params != null ? params.get("subject") : null);
-			reasoningEffortOption = io.demo.results.ReasoningEffortOption.fromTopK(recent.requestedTopK());
+		if (opts != null) {
+			subjectOption = opts.materia();
+			reasoningEffortOption = opts.effort();
 
 			searchFormEditor.setDateRange(dateRange);
 			searchFormEditor.setSubjectOption(subjectOption);
+			searchFormEditor.setJuez(opts.juez());
 			searchFormEditor.setReasoningEffortOption(reasoningEffortOption);
 		}
 
@@ -450,7 +479,7 @@ public class DemoHomePage extends DemoBasePage {
 		return list.size();
 	}
 
-	private void showResults(Optional<Query> o, io.demo.results.DateRange dateRange, io.demo.results.SubjectOption subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
+	private void showResults(Optional<Query> o, io.demo.results.DateRange dateRange, io.demo.model.catalog.Materia subjectOption, io.demo.results.ReasoningEffortOption reasoningEffortOption) {
 
 		if (o.isPresent()) {
 			Query q = o.get();
@@ -463,6 +492,10 @@ public class DemoHomePage extends DemoBasePage {
 		resultsPanel.setReasoningEffortOption(reasoningEffortOption);
 
 		getContainer().addOrReplace(resultsPanel);
+	}
+
+	private io.demo.service.JudicialCatalogService getCatalogService() {
+		return (io.demo.service.JudicialCatalogService) io.demo.service.ServiceLocator.getInstance().getBean(io.demo.service.JudicialCatalogService.class);
 	}
 
 	private Optional<String> getSessionId() {

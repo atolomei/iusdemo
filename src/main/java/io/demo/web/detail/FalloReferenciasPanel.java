@@ -43,8 +43,29 @@ public class FalloReferenciasPanel extends DemoModelPanel<Sentencia> implements 
 		addNoData("nodataJurisContainer", "nodataJuris", jurisprudenciales.isEmpty());
 		addNoData("nodataNormContainer", "nodataNorm", normativas.isEmpty());
 
-		add(createListView("jurisprudenciales", jurisprudenciales));
-		add(createListView("normativas", normativas));
+		WebMarkupContainer pc = new WebMarkupContainer("jurisprudencialesContainer") {
+			public boolean isVisible() {
+				return !jurisprudenciales.isEmpty();
+			}
+		};
+		
+		
+		add(pc);	
+		pc.add(createListView("jurisprudenciales", jurisprudenciales));
+		
+		
+
+		WebMarkupContainer nc = new WebMarkupContainer("normativasContainer") {
+			public boolean isVisible() {
+				return !normativas.isEmpty();
+			}
+		};
+		
+		add(nc);
+		nc.add(createListView("normativas", normativas));
+	
+	
+	
 	}
 
 	private void addNoData(String containerId, String labelId, boolean empty) {

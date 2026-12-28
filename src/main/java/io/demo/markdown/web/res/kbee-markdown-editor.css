@@ -1196,3 +1196,9 @@ to {
 	background: #fafafa
 }
 /*$vite$:1*/
+/* header with user avatar, name and timestamp */
+.kbee-md-header.kbee-md-header-user { display: flex; align-items: center; gap: 0.75em; }
+.kbee-md-header-avatar { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; flex: 0 0 auto; }
+.kbee-md-header-text { display: flex; flex-direction: column; line-height: 1.4em; min-width: 0; font-size: 0.95em;}
+.kbee-md-header-name { font-weight: bold; }
+.kbee-md-header-ts { font-size: 1em; opacity: 1; }

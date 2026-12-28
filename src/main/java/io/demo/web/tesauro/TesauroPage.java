@@ -13,7 +13,7 @@ import io.demo.model.Role;
 import io.demo.model.User;
 import io.demo.results.ResultsPanel;
 import io.demo.web.home.DemoHomePage;
-import io.demo.web.home.SearchFormEditor;
+import io.demo.web.home.SearchFormSemanticEditor;
 import io.demo.web.page.BasePage;
 
 /**

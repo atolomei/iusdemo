@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import io.demo.Logger;
 import io.demo.model.DemoObjectMapper;
 import io.demo.model.Query;
+import io.demo.results.DateRange;
 import io.demo.service.Settings;
 import tools.jackson.databind.ObjectMapper;
 
@@ -51,6 +52,8 @@ public class KbeeRAGClient {
 	private static final String SUMMARIES_ENDPOINT = "/api/rag/summaries";
 
 	private static final String AUDIT_SEARCHES_ENDPOINT = "/api/audit/searches";
+
+	private static final String THESAURUS_ROOTS_ENDPOINT = "/api/thesaurus/roots";
 
 	/**
 	 * TODO remove: while the server endpoint does not exist, simulated content is
@@ -94,7 +97,7 @@ public class KbeeRAGClient {
 	 * parameters (e.g. {@code fromDate}, {@code toDate}) that are forwarded to the
 	 * server in the {@link RagRequest}.
 	 */
-	public RagResponse executeQuery(String question, java.util.Map<String, String> parameters) {
+	public RagResponse executeQuery(String question, java.util.Map<String, ?> parameters) {
 		return executeQuery(question, parameters, 0);
 	}
 
@@ -103,7 +106,7 @@ public class KbeeRAGClient {
 	 * specific number of results (topK). When {@code topK <= 0} the default from
 	 * {@link io.demo.service.Settings#getRagTopK()} is used.
 	 */
-	public RagResponse executeQuery(String question, java.util.Map<String, String> parameters, int topK) {
+	public RagResponse executeQuery(String question, java.util.Map<String, ?> parameters, int topK) {
 		return executeQuery(question, parameters, topK, null);
 	}
 
@@ -113,7 +116,7 @@ public class KbeeRAGClient {
 	 * RAG server. When {@code reasoningEffort} is null the server defaults to
 	 * "low".
 	 */
-	public RagResponse executeQuery(String question, java.util.Map<String, String> parameters, int topK, io.demo.results.ReasoningEffortOption reasoningEffort) {
+	public RagResponse executeQuery(String question, java.util.Map<String, ?> parameters, int topK, io.demo.results.ReasoningEffortOption reasoningEffort) {
 		return executeQuery(question, parameters, topK, reasoningEffort, null);
 	}
 
@@ -122,7 +125,7 @@ public class KbeeRAGClient {
 	 * null or when {@link Settings#isRagUserIdEnabled()} is false, for servers that
 	 * do not support it).
 	 */
-	public RagResponse executeQuery(String question, java.util.Map<String, String> parameters, int topK, io.demo.results.ReasoningEffortOption reasoningEffort, String userId) {
+	public RagResponse executeQuery(String question, java.util.Map<String, ?> parameters, int topK, io.demo.results.ReasoningEffortOption reasoningEffort, String userId) {
 
 		try {
 
@@ -181,10 +184,19 @@ public class KbeeRAGClient {
 	 * @param query         the question to answer about the document
 	 * @return the parsed {@link DocumentAnalysisResponse}
 	 */
-	public DocumentAnalysisResponse analyzeDocument(String ragDocumentId, Query query) {
+	//public DocumentAnalysisResponse analyzeDocument(String ragDocumentId, Query query) {
+	//	return analyzeDocument(ragDocumentId, query, settings.getRagLlm());
+	//}
+
+	/**
+	 * Same as {@link #analyzeDocument(String, Query)} with an explicit llm. The
+	 * returned response carries the llm used (filled ad hoc if the server does not
+	 * return it).
+	 */
+	public DocumentAnalysisResponse analyzeDocument(String ragDocumentId, Query query, String llm, String model) {
 
 		try {
-			String requestBody = mapper.writeValueAsString(new DocumentAnalysisRequestPayload(ragDocumentId.trim(), query.getQuery(), settings.getRagLlm()));
+			String requestBody = mapper.writeValueAsString(new DocumentAnalysisRequestPayload(ragDocumentId.trim(), query.getQuery(), llm));
 
 			HttpRequest request = HttpRequest.newBuilder().uri(URI.create(getDocumentAnalysisUrl())).timeout(Duration.ofMinutes(settings.getSearchTimeOutMinutes())).header("Content-Type", "application/json")
 					.header("Authorization", basicAuth()).POST(HttpRequest.BodyPublishers.ofString(requestBody, StandardCharsets.UTF_8)).build();
@@ -204,7 +216,10 @@ public class KbeeRAGClient {
 
 			logger.debug("Kbee RAG Server response: " + response.body());
 
-			return mapper.readValue(response.body(), DocumentAnalysisResponse.class);
+			DocumentAnalysisResponse analysis = mapper.readValue(response.body(), DocumentAnalysisResponse.class);
+			if (analysis.llm() == null || analysis.llm().isBlank())
+				analysis = analysis.withLlm(llm, model);
+			return analysis;
 
 		} catch (RuntimeException e) {
 			logger.error(e);
@@ -420,8 +435,11 @@ public class KbeeRAGClient {
 			list.forEach( i -> { 
 				
 				logger.debug("SearchAuditResponse:");
+						
+
 				logger.debug("Audit search response question: " + i.question());
 				logger.debug("Parameters->" + i.parameters().toString());
+				logger.debug("DateRange ->" + DateRange.estimate(i.parameters() != null && i.parameters().get("fromDate") != null ? i.parameters().get("fromDate").toString() : null, i.startedAt()).toString());
 				logger.debug("Sources->" + i.response().sources().size());
 				logger.debug("--");
 				
@@ -440,6 +458,44 @@ public class KbeeRAGClient {
 		} catch (Exception e) {
 			logger.error(e);
 			throw new RuntimeException("Error calling Kbee RAG Server | " + getAuditSearchesUrl(), e);
+		}
+	}
+
+	/**
+	 * Calls the Kbee RAG Server {@code GET /api/thesaurus/roots} endpoint and
+	 * returns the roots of the thesaurus, used as the legal subjects (materias).
+	 */
+	public List<io.demo.model.catalog.Materia> getMaterias() {
+
+		String url = settings.getRagServerUrl() + ":" + settings.getRagServerPort() + THESAURUS_ROOTS_ENDPOINT;
+
+		try {
+			HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).timeout(Duration.ofSeconds(30)).header("Accept", "application/json").header("Authorization", basicAuth()).GET().build();
+
+			HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+			if (response.statusCode() != 200)
+				throw new RuntimeException("Kbee RAG Server returned HTTP " + response.statusCode() + " | " + url);
+
+			List<java.util.Map<String, Object>> list = mapper.readValue(response.body(), new tools.jackson.core.type.TypeReference<List<java.util.Map<String, Object>>>() {
+			});
+
+			List<io.demo.model.catalog.Materia> result = new java.util.ArrayList<>();
+			for (java.util.Map<String, Object> m : list) {
+				Object id = m.get("id");
+				Object label = m.get("preferredLabel");
+				if (id != null && label != null)
+					result.add(new io.demo.model.catalog.Materia(String.valueOf(id), String.valueOf(label)));
+			}
+			return result;
+
+		} catch (RuntimeException e) {
+			throw e;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new RuntimeException("Interrupted while calling Kbee RAG Server | " + url, e);
+		} catch (Exception e) {
+			throw new RuntimeException("Error calling Kbee RAG Server | " + url, e);
 		}
 	}
 

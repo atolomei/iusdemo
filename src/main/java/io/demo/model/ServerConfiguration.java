@@ -37,14 +37,21 @@ public class ServerConfiguration extends DemoDBObject {
 	@Column(name = "reasoningEffortDefault", length = 32)
 	private String reasoningEffortDefault = "medium";
 	
+	@Column(name = "llmDefault", length = 256)
+	private String llmDefault = "qwen";
 	
 	@Column(name = "defaultPassword", length = 256)
 	private String defaultPassword;
-
 	
 	@Column(name = "dateRangeDefault", length = 32)
 	private String dateRangeDefault = "10y";
-
+	
+	@Column(name = "searchTypeDefault", length = 32)
+	private String searchTypeDefault = "lexical";
+	
+	@Column(name = "discussionGroupsEnabled")
+	private Boolean discussionGroupsEnabled = Boolean.FALSE;
+	
 	// general users
 	@Column(name = "useExternalUrl")
 	private Boolean useExternalUrl = Boolean.FALSE;

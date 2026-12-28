@@ -3,28 +3,28 @@ package io.demo.web.search;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.markup.html.AjaxLink;
+import org.apache.wicket.ajax.markup.html.form.AjaxButton;
+import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.TextField;
-import org.apache.wicket.markup.html.link.Link;
-import org.apache.wicket.markup.html.list.ListItem;
-import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
-import org.apache.wicket.model.Model;
 
 import io.demo.search.model.DateRange;
 import io.demo.search.model.Facet;
-import io.demo.search.model.FacetValue;
 import io.demo.search.ui.SearchContext;
+import wktui.base.BasePanel;
+import wktui.base.ModelPanel;
 
 /**
- * Date facet: multi select by year plus a From - To selector with day, month and
+ * Date facet: multiple selection of years plus a From - To selector with day, month and
  * year precision. Years and the From-To range are mutually exclusive (the last
  * one applied wins).
  */
-public class DateRangeFacetPanel extends Panel {
+public class DateRangeFacetPanel extends ModelPanel<Facet> {
 
 	private static final long serialVersionUID = 1L;
 
@@ -33,21 +33,34 @@ public class DateRangeFacetPanel extends Panel {
 
 	private String from;
 	private String to;
+	/** no limit here: the server limits the years, and also sends relative ranges */
+	private static final int SIZE = Integer.MAX_VALUE;
+
+	private final FacetValuesPanel years;
+	/** true while the From - To editor is open */
+	private boolean editing = false;
 
 	public DateRangeFacetPanel(String id, IModel<Facet> model, SearchContext context) {
 		super(id, model);
 		this.context = context;
 		this.facetName = model.getObject().getName();
+		this.years = new FacetValuesPanel("years", model, context, SIZE, true);
 	}
 
-	@SuppressWarnings("unchecked")
+	/** hidden without items, unless a date range is applied */
+	@Override
+	public boolean isVisible() {
+		return years.hasItems() || context.getQuery().getDateRanges().containsKey(facetName);
+	}
+
 	private Facet getFacet() {
-		return ((IModel<Facet>) getDefaultModel()).getObject();
+		return getModel().getObject();
 	}
 
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
+		setOutputMarkupId(true);
 
 		DateRange current = context.getQuery().getDateRanges().get(facetName);
 		if (current != null) {
@@ -57,14 +70,15 @@ public class DateRangeFacetPanel extends Panel {
 
 		add(new Label("label", () -> getFacet().getLabel()));
 
-		add(new Link<Void>("clear") {
+		add(new AjaxLink<Void>("clear") {
 			private static final long serialVersionUID = 1L;
 
 			@Override
-			public void onClick() {
+			public void onClick(AjaxRequestTarget target) {
 				from = null;
 				to = null;
 				context.clearFacet(facetName);
+				fire(new SearchListEvents.FiltersEvent(target));
 			}
 
 			@Override
@@ -73,54 +87,83 @@ public class DateRangeFacetPanel extends Panel {
 			}
 		});
 
-		add(new ListView<FacetValue>("years", () -> getFacet().getValues()) {
+		add(years);
+
+		add(new AjaxLink<Void>("selectRange") {
 			private static final long serialVersionUID = 1L;
 
 			@Override
-			protected void populateItem(ListItem<FacetValue> item) {
-				FacetValue v = item.getModelObject();
-				boolean sel = context.isSelected(facetName, v.getKey());
-				Link<Void> l = new Link<Void>("toggle") {
-					private static final long serialVersionUID = 1L;
+			public void onClick(AjaxRequestTarget target) {
+				editing = true;
+				target.add(DateRangeFacetPanel.this);
+			}
 
-					@Override
-					public void onClick() {
-						from = null;
-						to = null;
-						context.toggleValue(facetName, v.getKey());
-					}
-				};
-				l.add(new Label("check", sel ? "☑" : "☐"));
-				l.add(new Label("name", v.getLabel()));
-				item.add(l);
-				item.add(new Label("count", String.valueOf(v.getCount())));
-				if (sel)
-					item.add(AttributeModifier.append("class", "fw-bold"));
+			@Override
+			public boolean isVisible() {
+				return !editing;
 			}
 		});
 
-		Form<Void> form = new Form<Void>("form") {
+		WebMarkupContainer editor = new WebMarkupContainer("editor") {
 			private static final long serialVersionUID = 1L;
 
 			@Override
-			protected void onSubmit() {
-				try {
-					LocalDate f = parse(from);
-					LocalDate t = parse(to);
-					if (f != null && t != null && f.isAfter(t)) {
-						error("La fecha 'Desde' debe ser anterior a 'Hasta'");
-						return;
-					}
-					context.setDateRange(facetName, f, t);
-				} catch (DateTimeParseException e) {
-					error("Fecha invalida");
-				}
+			public boolean isVisible() {
+				return editing;
 			}
 		};
+		add(editor);
+
+		Form<Void> form = new Form<Void>("form");
+		editor.add(form);
 		form.add(new DateInput("from", field(true)));
 		form.add(new DateInput("to", field(false)));
-		add(form);
-		add(new org.apache.wicket.markup.html.panel.FeedbackPanel("feedback", new org.apache.wicket.feedback.ContainerFeedbackMessageFilter(this)));
+
+		editor.add(new org.apache.wicket.markup.html.panel.FeedbackPanel("feedback", new org.apache.wicket.feedback.ContainerFeedbackMessageFilter(this)));
+
+		form.add(new AjaxLink<Void>("cancel") {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void onClick(AjaxRequestTarget target) {
+				editing = false;
+				form.clearInput();
+				target.add(DateRangeFacetPanel.this);
+			}
+		});
+
+		form.add(new AjaxButton("apply", form) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected void onSubmit(AjaxRequestTarget target) {
+				apply(target);
+			}
+
+			@Override
+			protected void onError(AjaxRequestTarget target) {
+				target.add(DateRangeFacetPanel.this);
+			}
+		});
+	}
+
+	/** applies the From - To range and runs the search again */
+	private void apply(AjaxRequestTarget target) {
+		try {
+			LocalDate f = parse(from);
+			LocalDate t = parse(to);
+			if (f != null && t != null && f.isAfter(t)) {
+				error("La fecha 'Desde' debe ser anterior a 'Hasta'");
+				target.add(this);
+				return;
+			}
+			editing = false;
+			context.setDateRange(facetName, f, t);
+			fire(new SearchListEvents.FiltersEvent(target));
+		} catch (DateTimeParseException e) {
+			error("Fecha invalida");
+			target.add(this);
+		}
 	}
 
 	/** Text field that can be bound to an {@code <input type="date">}. Value is an ISO yyyy-MM-dd string. */

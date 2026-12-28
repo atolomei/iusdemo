@@ -79,10 +79,14 @@ public class DocumentAnalyzeCacheService extends BaseService {
 	 * entries logged within the cache duration are considered valid).
 	 */
 	public Optional<DocumentAnalysisResponse> get(String ragDocumentId, String query) {
+		return get(ragDocumentId, query, null, null);
+	}
+	
+	public Optional<DocumentAnalysisResponse> get(String ragDocumentId, String query, String llm, String model) {
 		if (ragDocumentId == null || query == null)
 			return Optional.empty();
 
-		String key = key(ragDocumentId, query);
+		String key = key(ragDocumentId, query, llm, model);
 
 		DocumentAnalysisResponse cached = getCache().getIfPresent(key);
 
@@ -91,7 +95,7 @@ public class DocumentAnalyzeCacheService extends BaseService {
 
 		// not in memory -> look up the most recent database entry
 		try {
-			DocumentAnalyze logged = documentAnalyzeDBService.getMostRecent(ragDocumentId.trim(), query.trim());
+			DocumentAnalyze logged = documentAnalyzeDBService.getMostRecent(ragDocumentId.trim(), query.trim(), llm);
 			if (logged == null || logged.getResults() == null)
 				return Optional.empty();
 
@@ -104,11 +108,13 @@ public class DocumentAnalyzeCacheService extends BaseService {
 			if (response.isEmpty())
 				return Optional.empty();
 
-			getCache().put(key, response.get());
-			return response;
+			// the llm is stored in its own column: set it on the response
+			DocumentAnalysisResponse r = response.get().withLlm(llm, model);
+			getCache().put(key, r);
+			return Optional.of(r);
 
 		} catch (Exception e) {
-			logger.error(e, "could not load cached document analysis from database -> " + ragDocumentId + " | " + query);
+			logger.error(e, "could not load cached document analysis from database -> " + ragDocumentId + " | " + query + " | " + llm);
 			return Optional.empty();
 		}
 	}
@@ -118,6 +124,10 @@ public class DocumentAnalyzeCacheService extends BaseService {
 		put(ragDocumentId, query, result, 0, user, sessionId);
 	}
 	
+	/** Stores the analysis of the document, query and llm in the cache (memory and database). */
+	public void put(String ragDocumentId, String query, String llm, String model, DocumentAnalysisResponse result, User user, String sessionId) {
+		put(ragDocumentId, query, llm, model, result, 0, user, sessionId);
+	}
 
 	/**
 	 * Stores the analysis of the document and query in the cache (memory) and
@@ -136,6 +146,21 @@ public class DocumentAnalyzeCacheService extends BaseService {
 
 		getCache().put(key(ragDocumentId, query), result);
 		log(ragDocumentId, query, result, durationMillisecs, user, sessionId);
+	}
+
+	/**
+	 * Stores the analysis of the document, query and llm in the cache (memory) and
+	 * logs it in the database.
+	 */
+	public void put(String ragDocumentId, String query, String llm, String model, DocumentAnalysisResponse result, long durationMillisecs, User user, String sessionId) {
+
+		Check.requireNonNull(ragDocumentId, "ragDocumentId");
+		Check.requireNonNull(query, "query is null");
+		Check.requireNonNull(user, "user is null");
+		Check.requireNonNull(sessionId, "sessionId is null");
+
+		getCache().put(key(ragDocumentId, query, llm, model), result);
+		log(ragDocumentId, query, llm, result, durationMillisecs, user, sessionId);
 	}
 
 	/** Logs a document analysis in the database. */
@@ -167,11 +192,48 @@ public class DocumentAnalyzeCacheService extends BaseService {
 		}
 	}
 
+	/** Logs a document analysis in the database. */
+	public DocumentAnalyze log(String ragDocumentId, String query, String llm, DocumentAnalysisResponse result, long durationMillisecs, User user, String sessionId) {
+		
+		Check.requireNonNull(ragDocumentId, "ragDocumentId");
+		Check.requireNonNull(query, "query is null");
+		Check.requireNonNull(user, "user is null");
+		Check.requireNonNull(sessionId, "sessionId is null");
+		
+		try {
+		
+			DocumentAnalyze analyze = new DocumentAnalyze();
+
+			analyze.setRagDocumentId(ragDocumentId.trim());
+			analyze.setQuestion(query.trim());
+			analyze.setLlm(llm);
+			analyze.setModel(result.model());
+			
+			analyze.setResults(mapper.writeValueAsString(result));
+			analyze.setDurationMillisecs(durationMillisecs);
+			analyze.setSession_id(sessionId);
+			analyze.setCreated(OffsetDateTime.now());
+			analyze.setLastModified(OffsetDateTime.now());
+			analyze.setLastModifiedUser(user);
+
+			return documentAnalyzeDBService.save(analyze);
+
+		} catch (Exception e) {
+			logger.error(e, "could not log document analysis -> " + ragDocumentId + " | " + query + " | " + llm);
+			return null;
+		}
+	}
+
 	/** Removes the in-memory entry for the document and query, if present. */
 	public void invalidate(String ragDocumentId, String query) {
+		invalidate(ragDocumentId, query, null, null);
+	}
+	
+	/** Removes the in-memory entry for the document, query and llm, if present. */
+	public void invalidate(String ragDocumentId, String query, String llm, String model) {
 		if (ragDocumentId == null || query == null)
 			return;
-		getCache().invalidate(key(ragDocumentId, query));
+		getCache().invalidate(key(ragDocumentId, query, llm, model));
 	}
 
 	/** Removes all in-memory entries (the database log is preserved). */
@@ -205,7 +267,18 @@ public class DocumentAnalyzeCacheService extends BaseService {
 
 	/** Key of a cache entry: hash of ragDocumentId + trim(toLowerCase(query)). */
 	protected String key(String ragDocumentId, String query) {
+		return key(ragDocumentId, query, null, null);
+	}
+	
+	/** Key of a cache entry: hash of ragDocumentId + trim(toLowerCase(query)). */
+	protected String key(String ragDocumentId, String query, String llm, String model) {
 		String normalized = ragDocumentId.trim() + "|" + query.toLowerCase().trim();
+		if (llm != null)
+			normalized += "|" + llm;
+		
+		if (model != null)
+			normalized += "|" + model;
+			
 		try {
 			MessageDigest digest = MessageDigest.getInstance("SHA-256");
 			return HexFormat.of().formatHex(digest.digest(normalized.getBytes(StandardCharsets.UTF_8)));

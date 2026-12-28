@@ -133,6 +133,35 @@ public class MarkdownEditorSettings implements Serializable {
 		return this;
 	}
 
+	private String headerName;
+	private String headerTimestamp;
+	/** key (normally the user id) that selects the avatar shown in the header */
+	private long headerAvatarKey;
+
+	/** structured header: avatar + name + timestamp (falls back to {@link #getHeader()}) */
+	public MarkdownEditorSettings setHeaderUser(String name, String timestamp, long avatarKey) {
+		this.headerName = name;
+		this.headerTimestamp = timestamp;
+		this.headerAvatarKey = avatarKey;
+		return this;
+	}
+
+	public String getHeaderName() {
+		return headerName;
+	}
+
+	public String getHeaderTimestamp() {
+		return headerTimestamp;
+	}
+
+	public long getHeaderAvatarKey() {
+		return headerAvatarKey;
+	}
+
+	public boolean hasHeaderUser() {
+		return headerName != null && !headerName.isBlank();
+	}
+
 	/** JSON fragment with the feature flags understood by the JS adapter. */
 	String featuresJson() {
 		return "{\"toolbar\":" + toolbar + ",\"blockEdit\":" + blockEdit + ",\"table\":" + table + ",\"codeBlock\":"

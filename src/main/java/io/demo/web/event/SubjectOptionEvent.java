@@ -2,7 +2,7 @@ package io.demo.web.event;
 
 import org.apache.wicket.ajax.AjaxRequestTarget;
 
-import io.demo.results.SubjectOption;
+import io.demo.model.catalog.Materia;
 import io.wktui.event.SimpleAjaxWicketEvent;
 
 /**
@@ -10,14 +10,14 @@ import io.wktui.event.SimpleAjaxWicketEvent;
  */
 public class SubjectOptionEvent extends SimpleAjaxWicketEvent {
 
-	private final SubjectOption option;
+	private final Materia option;
 
-	public SubjectOptionEvent(SubjectOption option, AjaxRequestTarget target) {
+	public SubjectOptionEvent(Materia option, AjaxRequestTarget target) {
 		super(null, target, null);
 		this.option = option;
 	}
 
-	public SubjectOption getOption() {
+	public Materia getOption() {
 		return this.option;
 	}
 

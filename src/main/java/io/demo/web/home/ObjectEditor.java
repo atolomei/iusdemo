@@ -11,6 +11,7 @@ import org.apache.wicket.util.visit.IVisit;
 import org.apache.wicket.util.visit.IVisitor;
 
 import io.demo.model.db.service.QueryDBService;
+import io.demo.model.db.service.ServerConfigurationDBService;
 import io.demo.model.db.service.UserDBService;
 import io.demo.service.QueryHistoryService;
 import io.demo.service.QueryLogService;
@@ -32,7 +33,7 @@ public class ObjectEditor<T> extends ObjectModelPanel<T> implements Editor<T> {
 		b_list.add(Boolean.FALSE);
 	}
 
- 	static public final List<Locale> locales = new ArrayList<Locale>();
+	static public final List<Locale> locales = new ArrayList<Locale>();
 
 	static {
 		locales.add(Locale.ENGLISH);
@@ -49,12 +50,10 @@ public class ObjectEditor<T> extends ObjectModelPanel<T> implements Editor<T> {
 		super.setOutputMarkupId(true);
 	}
 
-
 	@Override
 	public boolean isReadOnly() {
 		return readonly;
 	}
-
 
 	public void cancel(AjaxRequestTarget target) {
 
@@ -167,10 +166,9 @@ public class ObjectEditor<T> extends ObjectModelPanel<T> implements Editor<T> {
 	public void update(AjaxRequestTarget target) {
 	}
 
-	//public String formatFileSize(long size) {
-	//	return NumberFormatter.formatFileSize(size);
-	//}
-
+	// public String formatFileSize(long size) {
+	// return NumberFormatter.formatFileSize(size);
+	// }
 
 	/** ------------------------ **/
 
@@ -178,10 +176,15 @@ public class ObjectEditor<T> extends ObjectModelPanel<T> implements Editor<T> {
 		return Locale.getDefault();
 	}
 
+	public ServerConfigurationDBService getServerConfigurationDBService() {
+		return (ServerConfigurationDBService) ServiceLocator.getInstance().getBean(ServerConfigurationDBService.class);
+	}
+	
+	
 	protected QueryLogService getQueryLogService() {
 		return (QueryLogService) ServiceLocator.getInstance().getBean(QueryLogService.class);
 	}
-	
+
 	protected QueryHistoryService getQueryHistoryService() {
 		return (QueryHistoryService) ServiceLocator.getInstance().getBean(QueryHistoryService.class);
 	}
@@ -198,13 +201,10 @@ public class ObjectEditor<T> extends ObjectModelPanel<T> implements Editor<T> {
 		return io.demo.web.WebSessionUser.get();
 	}
 
-	
-	
 	protected boolean isAdmin() {
 		return getUserDBService().isAdmin(getSessionUser().get());
 	}
-	
-	
+
 	protected boolean isRoot() {
 		return getUserDBService().isRoot(getSessionUser().get());
 	}
@@ -212,10 +212,7 @@ public class ObjectEditor<T> extends ObjectModelPanel<T> implements Editor<T> {
 	protected UserDBService getUserDBService() {
 		return (UserDBService) ServiceLocator.getInstance().getBean(UserDBService.class);
 	}
-	
- 
-	
-	
+
 	protected String normalizeFileName(String name) {
 		String str = name.replaceAll("[^\\x00-\\x7F]|[\\s]+", "-").toLowerCase().trim();
 		str = str.replace("'", "");
